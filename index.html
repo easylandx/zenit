@@ -617,6 +617,7 @@ function pnav(c,i,now){
   const b=(v,txt,label)=>`<button type="button" data-nav="${i}" data-n="${v}" aria-label="${esc(tr(label))}" title="${esc(tr(label))}">${txt}</button>`;
   n.innerHTML=b(-1,'‹','Previous')+(off[i]?b(0,'↩ '+esc(tr('Back')),now):'')+b(1,'›','Next');h.append(n);
 }
+const weekOfMonth=d=>{const t=day(d,3);return tr('Week')+' '+Math.ceil(t.getDate()/7)+' · '+fmt(t,{month:'short'})}; // a week belongs to the month holding its Thursday
 function render(){
   const now=new Date,t0=day(now),t1=day(now,1),tx=day(now,1+off[1]),ws=day(monday(now),7*off[2]),wEnd=day(ws,7),mStart=new Date(now.getFullYear(),now.getMonth()+off[3],1),mEnd=new Date(mStart.getFullYear(),mStart.getMonth()+1,1),q=$('#q').value.trim().toLowerCase();
   nerr='';if(off[1])need(tx,day(tx,1));if(off[2])need(ws,wEnd);if(off[3])need(mStart,mEnd);
@@ -651,7 +652,7 @@ function render(){
     week+=mark+`<div class="dz" data-day="${dkey(d)}"><h3><span>${short(d)}${+d===+t0?' · '+esc(tr('Today')):+d===+t1?' · '+esc(tr('Tomorrow')):''}</span><span>${nev(list.length)}</span></h3>`+list.map(e=>row(e,range(e),d<t0||(+d===+t0&&!e.allDay&&e.e<=now)?'past':'')).join('')+'</div>';
   }
   if(off[2]){if(!week)week=none(nerr||tr('No events match.'))}else if(!wAnch)week+='<span class="mnow" data-mnow></span>'+none(tr('Nothing else this week.'));
-  col[2].innerHTML=hd(tr('Week'),rangeHd(ws,day(wEnd,-1)))+week;pnav(col[2],2,'This week');
+  col[2].innerHTML=hd(weekOfMonth(ws),rangeHd(ws,day(wEnd,-1)))+week;pnav(col[2],2,'This week');
 
   // The whole month is listed, but the column opens scrolled to today; scroll up for earlier days.
   const month=all.filter(e=>e.e>mStart&&e.s<mEnd),left=all.filter(e=>e.e>now&&e.s<new Date(now.getFullYear(),now.getMonth()+1,1));let out='',group=0,anch=false;
