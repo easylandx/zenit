@@ -167,6 +167,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 #toast button{background:transparent;color:inherit;border-color:currentColor;padding:4px 12px}
 #bulk .row label{flex:1;min-width:0}#bulk #blist label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);margin:0}
 #bulk #blist small{display:block;color:var(--mute)}#bfoot{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}#bfoot button{width:100%}
+.pn{display:flex;gap:6px;flex-basis:100%;width:100%;margin-top:8px}.pn button{font-size:14px;padding:4px 14px}.pn{justify-content:space-between}section>h2{flex-wrap:wrap}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -382,7 +383,7 @@ const ES={
 "Filter every view by title, place, notes or attendee":"Filtra todas las vistas por título, lugar, notas o asistente","Search events":"Buscar eventos",
 "Help: what Zenit does and why it is so handy":"Ayuda: qué hace Zenit y por qué es tan práctico","Help":"Ayuda",
 "Invite a friend to use Zenit on WhatsApp":"Invita a un amigo a usar Zenit por WhatsApp","Share Zenit on WhatsApp":"Compartir Zenit por WhatsApp",
-"🗑 Bulk delete":"🗑 Borrar varios","Bulk delete":"Borrar varios","Select several events and delete them at once":"Selecciona varios eventos y bórralos a la vez","Show":"Mostrar","All events":"Todos los eventos","Created with Zenit":"Creados con Zenit","Titles matching Zenit ideas":"Títulos que coinciden con ideas de Zenit","Not tagged by Zenit":"Sin etiqueta de Zenit","To":"Hasta","Sort":"Orden","By event date":"Por fecha del evento","Recently created first":"Creados recientemente primero","Select all shown":"Seleccionar todos los mostrados","Tap again to delete {0}":"Pulsa otra vez para borrar {0}","Delete {0} selected":"Borrar {0} seleccionados","repeats (this date only)":"se repite (solo esta fecha)","created {0}":"creado {0}","No events match.":"Ningún evento coincide.","All calendars":"Todos los calendarios","Deleting {0} of {1}…":"Borrando {0} de {1}…","Deleted {0} events.":"{0} eventos borrados.","Restored {0} events.":"{0} eventos restaurados.","Refresh":"Actualizar","Reload your latest events from Google Calendar":"Recarga tus últimos eventos de Google Calendar",
+"🗑 Bulk delete":"🗑 Borrar varios","Bulk delete":"Borrar varios","Select several events and delete them at once":"Selecciona varios eventos y bórralos a la vez","Show":"Mostrar","All events":"Todos los eventos","Created with Zenit":"Creados con Zenit","Titles matching Zenit ideas":"Títulos que coinciden con ideas de Zenit","Not tagged by Zenit":"Sin etiqueta de Zenit","To":"Hasta","Sort":"Orden","By event date":"Por fecha del evento","Recently created first":"Creados recientemente primero","Select all shown":"Seleccionar todos los mostrados","Tap again to delete {0}":"Pulsa otra vez para borrar {0}","Delete {0} selected":"Borrar {0} seleccionados","repeats (this date only)":"se repite (solo esta fecha)","created {0}":"creado {0}","No events match.":"Ningún evento coincide.","All calendars":"Todos los calendarios","Deleting {0} of {1}…":"Borrando {0} de {1}…","Deleted {0} events.":"{0} eventos borrados.","Restored {0} events.":"{0} eventos restaurados.","Previous":"Anterior","Next":"Siguiente","Connect to load these dates.":"Conecta para cargar estas fechas.","Back":"Volver","Refresh":"Actualizar","Reload your latest events from Google Calendar":"Recarga tus últimos eventos de Google Calendar",
 "Demo Mode":"Modo demo","Try Zenit with sample events, no sign-in needed":"Prueba Zenit con eventos de ejemplo, sin iniciar sesión",
 "Dark":"Oscuro","Light":"Claro","Switch between light and dark mode":"Cambiar entre modo claro y oscuro",
 "Free time":"Tiempo libre","Find free gaps in the next 7 days and share them":"Encuentra huecos libres en los próximos 7 días y compártelos",
@@ -592,8 +593,33 @@ function anchorCol(i){
   if(!a||!c.offsetHeight)return; // hidden (phone tab): done when the tab opens
   const h=c.querySelector('h2');c.scrollTop=a.getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop-14-(h?h.offsetHeight:0);pend[i]=false;
 }
+/* Previous / next for the Tomorrow (1), Week (2) and Month (3) columns. */
+const off={1:0,2:0,3:0};let got={for:null,m:new Set},nerr='';
+function need(a,b){ // fetch months outside the range load() already covers
+  if(demo)return;
+  const at=new Date(savedAt||Date.now()),y=at.getFullYear(),lo=new Date(y,0,1),hi=new Date(Math.max(new Date(y+1,0,1),day(at,14),new Date(y,at.getMonth()+2,1)));
+  if(got.for!==real)got={for:real,m:new Set};
+  for(let m=new Date(a.getFullYear(),a.getMonth(),1);m<b;m=new Date(m.getFullYear(),m.getMonth()+1,1)){
+    const end=new Date(m.getFullYear(),m.getMonth()+1,1),k=dkey(m),store0=got;
+    if((m>=lo&&end<=hi)||store0.m.has(k))continue;
+    if(!token){nerr=tr('Connect to load these dates.');continue}
+    store0.m.add(k);const into=real;
+    Promise.all(into.cals.map(c=>api('calendars/'+encodeURIComponent(c.id)+'/events',{timeMin:m.toISOString(),timeMax:end.toISOString(),singleEvents:true,orderBy:'startTime',maxResults:2500})
+      .then(r=>r.filter(v=>v.status!=='cancelled'&&!v.attendees?.some(x=>x.self&&x.responseStatus==='declined')).map(v=>parse(v,c))))).then(res=>{
+      if(into!==real)return;
+      const have=new Set(into.events.map(e=>e.cal.id+'|'+e.gid));
+      into.events.push(...res.flat().filter(e=>!have.has(e.cal.id+'|'+e.gid)));render();
+    }).catch(err=>{store0.m.delete(k);say(err.message)});
+  }
+}
+function pnav(c,i,now){
+  const h=c.querySelector('h2');if(!h)return;const n=document.createElement('div');n.className='pn';
+  const b=(v,txt,label)=>`<button type="button" data-nav="${i}" data-n="${v}" aria-label="${esc(tr(label))}" title="${esc(tr(label))}">${txt}</button>`;
+  n.innerHTML=b(-1,'‹','Previous')+(off[i]?b(0,'↩ '+esc(tr('Back')),now):'')+b(1,'›','Next');h.append(n);
+}
 function render(){
-  const now=new Date,t0=day(now),t1=day(now,1),wEnd=day(monday(now),7),mEnd=new Date(now.getFullYear(),now.getMonth()+1,1),q=$('#q').value.trim().toLowerCase();
+  const now=new Date,t0=day(now),t1=day(now,1),tx=day(now,1+off[1]),ws=day(monday(now),7*off[2]),wEnd=day(ws,7),mStart=new Date(now.getFullYear(),now.getMonth()+off[3],1),mEnd=new Date(mStart.getFullYear(),mStart.getMonth()+1,1),q=$('#q').value.trim().toLowerCase();
+  nerr='';if(off[1])need(tx,day(tx,1));if(off[2])need(ws,wEnd);if(off[3])need(mStart,mEnd);
   shown=[];$('#date').textContent=fmt(now,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   $('#pills').innerHTML=data.cals.map((c,i)=>`<button class="pill ${hidden.has(c.id)?'off':''}" title="${esc(tr(hidden.has(c.id)?'Show the calendar {0}':'Hide the calendar {0}',c.name))}" data-c="${i}" aria-pressed="${!hidden.has(c.id)}" style="--c:${esc(c.color)}"><span class="dot"></span>${esc(c.name)}</button>`).join('');
   const all=data.events.filter(e=>!hidden.has(e.cal.id)&&(!q||[e.title,e.loc,e.desc,...e.att].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.s-b.s);
@@ -608,33 +634,36 @@ function render(){
   const col=document.querySelectorAll('section');
   col[0].innerHTML=hd(tr('Today'),dayHd(t0),'add','<button type="button" data-hb="share" title="'+esc(tr('Share today\'s plan on WhatsApp'))+'" aria-label="'+esc(tr('Share today\'s plan on WhatsApp'))+'">'+$('#sharewa').innerHTML+'</button>')+html+(today.length?'':none(tr('Nothing scheduled today.')));col[0].dataset.day=dkey(t0);
 
-  const tmr=all.filter(e=>on(e,t1,day(t1,1)));let th='';
+  const tmr=all.filter(e=>on(e,tx,day(tx,1)));let th='';
   for(const e of tmr)th+=row(e,range(e));
-  col[1].innerHTML=hd(tr('Tomorrow'),dayHd(t1),'addtmr')+th+(tmr.length?'':none(tr('Nothing scheduled tomorrow.')));col[1].dataset.day=dkey(t1);
+  col[1].innerHTML=hd(off[1]?fmt(tx,{weekday:'long'}):tr('Tomorrow'),dayHd(tx),'addtmr')+th+(tmr.length?'':none(off[1]?nerr||tr('No events match.'):tr('Nothing scheduled tomorrow.')));col[1].dataset.day=dkey(tx);pnav(col[1],1,'Tomorrow');
 
   // Whole week, Monday to Sunday, including today and tomorrow; the column opens scrolled to today, earlier days sit above.
   let week='',best=null,wAnch=false;const keepW=col[2].scrollTop;
-  for(let d=monday(now);d<wEnd;d=day(d,1)){
+  for(let d=monday(now);d<day(monday(now),7);d=day(d,1)){ // stats always describe the real current week
+    const l=all.filter(e=>on(e,d,day(d,1)));
+    if(d>=t0&&l.length){const h=busy(l,d,day(d,1));if(!best||h>best.h||(h===best.h&&l.length>best.n))best={d,h,n:l.length}}
+  }
+  for(let d=ws;d<wEnd;d=day(d,1)){
     const list=all.filter(e=>on(e,d,day(d,1)));
-    if(d>=t0){const h=busy(list,d,day(d,1));if(list.length&&(!best||h>best.h||(h===best.h&&list.length>best.n)))best={d,h,n:list.length}}
     if(!list.length&&+d!==+t0&&+d!==+t1)continue; // days without events stay hidden, as before (today and tomorrow always show)
-    let mark='';if(!wAnch&&d>=t0){wAnch=true;mark='<span class="mnow" data-mnow></span>'}
+    let mark='';if(!off[2]&&!wAnch&&d>=t0){wAnch=true;mark='<span class="mnow" data-mnow></span>'}
     week+=mark+`<div class="dz" data-day="${dkey(d)}"><h3><span>${short(d)}${+d===+t0?' · '+esc(tr('Today')):+d===+t1?' · '+esc(tr('Tomorrow')):''}</span><span>${nev(list.length)}</span></h3>`+list.map(e=>row(e,range(e),d<t0||(+d===+t0&&!e.allDay&&e.e<=now)?'past':'')).join('')+'</div>';
   }
-  if(!wAnch)week+='<span class="mnow" data-mnow></span>'+none(tr('Nothing else this week.'));
-  col[2].innerHTML=hd(tr('Week'),rangeHd(monday(now),day(wEnd,-1)))+week;
+  if(off[2]){if(!week)week=none(nerr||tr('No events match.'))}else if(!wAnch)week+='<span class="mnow" data-mnow></span>'+none(tr('Nothing else this week.'));
+  col[2].innerHTML=hd(tr('Week'),rangeHd(ws,day(wEnd,-1)))+week;pnav(col[2],2,'This week');
 
   // The whole month is listed, but the column opens scrolled to today; scroll up for earlier days.
-  const mStart=new Date(now.getFullYear(),now.getMonth(),1),month=all.filter(e=>e.e>mStart&&e.s<mEnd),left=month.filter(e=>e.e>now);let out='',group=0,anch=false;
+  const month=all.filter(e=>e.e>mStart&&e.s<mEnd),left=all.filter(e=>e.e>now&&e.s<new Date(now.getFullYear(),now.getMonth()+1,1));let out='',group=0,anch=false;
   for(const e of month){
     const d=e.s<mStart?mStart:e.s,w=+monday(d);let mark='';
-    if(!anch&&d>=t0){anch=true;mark='<span class="mnow" data-mnow></span>'}
+    if(!off[3]&&!anch&&d>=t0){anch=true;mark='<span class="mnow" data-mnow></span>'}
     if(w!==group){group=w;out+=mark+`<h3>${esc(tr('Week of {0}',fmt(monday(d),{month:'short',day:'numeric'})))}</h3>`}else out+=mark;
     out+=row(e,fmt(d,{weekday:'short'})+' '+d.getDate()+(e.allDay?'':'<br>'+time(e.s)),e.e<=now?'past':'');
   }
-  if(!anch)out+='<span class="mnow" data-mnow></span>'+none(tr('Nothing left this month.'));
+  if(off[3]){if(!out)out=none(nerr||tr('No events match.'))}else if(!anch)out+='<span class="mnow" data-mnow></span>'+none(tr('Nothing left this month.'));
   const mkey=dkey(t0)+(demo?'d':'r')+LANG+(data.events.length?1:0),keepM=col[3].scrollTop;
-  col[3].innerHTML=hd(fmt(now,{month:'long'}),ord(1)+' – '+ord(new Date(now.getFullYear(),now.getMonth()+1,0).getDate()))+out;
+  col[3].innerHTML=hd(fmt(mStart,mStart.getFullYear()===now.getFullYear()?{month:'long'}:{month:'long',year:'numeric'}),ord(1)+' – '+ord(day(mEnd,-1).getDate()))+out;pnav(col[3],3,'This month');
   if(mkey!==mKey){mKey=mkey;pend[2]=pend[3]=true}
   for(const i of [2,3])if(pend[i])anchorCol(i);else col[i].scrollTop=i===2?keepW:keepM;
 
@@ -688,8 +717,9 @@ document.addEventListener('click',ev=>{
   if(d.help)$('#helpdlg').showModal();
   if(d.hb==='ideas')$('#sugbtn').click();
   if(d.hb==='share')openShare();
-  if(d.hb==='add'||d.hb==='addtmr'){ideasFlow=false;openAdd();if(d.hb==='addtmr'&&$('#add').open){const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,9);$('#adate').value=ymd(t);$('#astart').value='09:00';$('#aend').value='10:00'}}
+  if(d.hb==='add'||d.hb==='addtmr'){ideasFlow=false;openAdd();if(d.hb==='addtmr'&&$('#add').open){const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1+off[1],9);$('#adate').value=ymd(t);$('#astart').value='09:00';$('#aend').value='10:00'}}
   if(d.i)inspect(shown[d.i]);
+  if(d.nav){const i=+d.nav,v=+d.n;off[i]=v?off[i]+v:0;render();const c=document.querySelectorAll('section')[i];c.scrollTop=0;if(!off[i]&&i>1){pend[i]=true;anchorCol(i)}}
   if(d.c){const id=data.cals[d.c].id;hidden.has(id)?hidden.delete(id):hidden.add(id);store.set('hidden',JSON.stringify([...hidden]));render()}
   if(d.w){word=word===d.w?'':d.w;$('#kw').value=word;render()}
   if(d.t)document.querySelectorAll('section').forEach((s,i)=>{s.classList.toggle('show',i==d.t);$('#tabs').children[i].classList.toggle('on',i==d.t)});
