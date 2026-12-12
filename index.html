@@ -169,6 +169,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 #bulk #blist small{display:block;color:var(--mute)}#bfoot{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}#bfoot button{width:100%}
 .pn{display:flex;gap:6px;flex-basis:100%;width:100%;margin-top:8px}.pn button{font-size:14px;padding:4px 14px}.pn{justify-content:space-between}section>h2{flex-wrap:wrap}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%;width:100%;font-size:13px;color:var(--mute)}.key>span{display:inline-flex;align-items:center;gap:5px}
+main>section{touch-action:pan-y pinch-zoom}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -1364,6 +1365,15 @@ $('#bdel').onclick=async()=>{
   $('#bulk').close();
   toast(tr('Deleted {0} events.',gone.length),async()=>{if(demo!==wasDemo)return;let n=0;for(const x of gone)if(await restoreEvent(x,true))n++;toast(tr('Restored {0} events.',n))});
 };
+/* SWIPE: left = next, right = previous on the Tomorrow, Week and Month columns. */
+let sw=null;
+$('main').addEventListener('touchstart',ev=>{const t=ev.touches[0];sw=ev.touches.length===1&&t.clientX>20&&t.clientX<innerWidth-20?{x:t.clientX,y:t.clientY,at:Date.now(),c:ev.target.closest('section')}:null},{passive:true});
+$('main').addEventListener('touchend',ev=>{
+  const a=sw;sw=null;if(!a||!a.c||drag?.on||Date.now()-a.at>700)return;
+  const t=ev.changedTouches[0],dx=t.clientX-a.x,dy=t.clientY-a.y;
+  if(Math.abs(dx)<60||Math.abs(dx)<2*Math.abs(dy))return; // short or mostly vertical: that is scrolling
+  a.c.querySelector(`[data-nav][data-n="${dx<0?1:-1}"]`)?.click();
+},{passive:true});
 /* CLOCK: flip-style time beside the date (24h, local time). Click opens the full clock page. */
 (function(){const ds=document.querySelectorAll('#clock .d');let last='';
   function tick(){const n=new Date,t=String(n.getHours()).padStart(2,'0')+String(n.getMinutes()).padStart(2,'0');
