@@ -591,14 +591,14 @@ function render(){
   for(const e of tmr)th+=row(e,range(e));
   col[1].innerHTML=hd(tr('Tomorrow'),dayHd(t1),'addtmr')+th+(tmr.length?'':none(tr('Nothing scheduled tomorrow.')));col[1].dataset.day=dkey(t1);
 
-  // Whole week from Monday; the column opens scrolled to the days after tomorrow, earlier days sit above.
+  // Whole week, Monday to Sunday, including today and tomorrow; the column opens scrolled to today, earlier days sit above.
   let week='',best=null,wAnch=false;const keepW=col[2].scrollTop;
   for(let d=monday(now);d<wEnd;d=day(d,1)){
     const list=all.filter(e=>on(e,d,day(d,1)));
     if(d>=t0){const h=busy(list,d,day(d,1));if(list.length&&(!best||h>best.h||(h===best.h&&list.length>best.n)))best={d,h,n:list.length}}
-    if(+d===+t0||+d===+t1||!list.length)continue;
-    let mark='';if(!wAnch&&d>t1){wAnch=true;mark='<span class="mnow" data-mnow></span>'}
-    week+=mark+`<div class="dz" data-day="${dkey(d)}"><h3><span>${short(d)}</span><span>${nev(list.length)}</span></h3>`+list.map(e=>row(e,range(e),d<t0?'past':'')).join('')+'</div>';
+    if(!list.length&&+d!==+t0&&+d!==+t1)continue; // days without events stay hidden, as before (today and tomorrow always show)
+    let mark='';if(!wAnch&&d>=t0){wAnch=true;mark='<span class="mnow" data-mnow></span>'}
+    week+=mark+`<div class="dz" data-day="${dkey(d)}"><h3><span>${short(d)}${+d===+t0?' · '+esc(tr('Today')):+d===+t1?' · '+esc(tr('Tomorrow')):''}</span><span>${nev(list.length)}</span></h3>`+list.map(e=>row(e,range(e),d<t0||(+d===+t0&&!e.allDay&&e.e<=now)?'past':'')).join('')+'</div>';
   }
   if(!wAnch)week+='<span class="mnow" data-mnow></span>'+none(tr('Nothing else this week.'));
   col[2].innerHTML=hd(tr('Week'),rangeHd(monday(now),day(wEnd,-1)))+week;
