@@ -89,7 +89,7 @@ footer#foot{flex:none;text-align:center;padding:18px 12px 24px;font-size:13px;co
 #helpdlg ul{padding-left:20px}#helpdlg li{margin:6px 0}#helpdlg .why{background:linear-gradient(100deg,#8b3ffc22,#e8357a22);border-radius:14px;padding:14px}
 /* Zenit chat */
 #chat{flex:none;display:flex;flex-direction:column;height:clamp(240px,34dvh,330px);border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
-#chath{display:flex;align-items:center;gap:8px;padding:10px 16px 10px 16px;background:linear-gradient(100deg,#8b3ffc,#e8357a);color:#fff;font-weight:600}
+#chath{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px 10px 16px;background:linear-gradient(100deg,#8b3ffc,#e8357a);color:#fff;font-weight:600}
 #chath small{margin-left:auto;font-weight:400;opacity:.85}
 #chath button{background:#fff3;color:#fff;border:0;padding:3px 11px 3px 11px;font-size:12px}
 #chatlog{flex:1;min-height:0;overflow:auto;padding:12px 16px 4px 16px;display:flex;flex-direction:column;gap:8px}
@@ -172,6 +172,10 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 .pn{display:flex;gap:6px;flex-basis:100%;width:100%;margin-top:8px}.pn button{font-size:14px;padding:4px 14px}.pn{justify-content:space-between}section>h2{flex-wrap:wrap}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%;width:100%;font-size:13px;color:var(--mute)}.key>span{display:inline-flex;align-items:center;gap:5px}
 </style>
+<script>/* Pollinations sign-in return: keep the one-time code out of the address bar and analytics. */
+(function(){const q=new URLSearchParams(location.search);if(!q.has('state')||!(q.has('code')||q.has('error')))return;
+window.ZOAUTH={code:q.get('code'),error:q.get('error'),state:q.get('state')};
+['code','state','error','error_description','iss'].forEach(k=>q.delete(k));const s=q.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash)})();</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
 <script>
@@ -203,7 +207,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
  <button id="connect" title="Sign in with Google (read-only by default). Click again to disconnect">Connect Google Calendar</button>
 </header>
 <div id="chat" role="region" aria-label="Chat with Zenit">
- <div id="chath"><span>✨ Zenit</span><small>your calendar assistant</small><button id="voice" type="button" title="Turn Zenit's spoken replies on or off" aria-pressed="true">🔊 Voice on</button></div>
+ <div id="chath"><span>✨ Zenit</span><small>your calendar assistant</small><button id="voice" type="button" title="Turn Zenit's spoken replies on or off" aria-pressed="true">🔊 Voice on</button><button id="pollen" type="button"></button></div>
  <div id="chatlog" aria-live="polite"></div>
  <div id="chatchips"><button type="button" title="Ask Zenit about today" data-ask="What do I have today?">Today</button><button type="button" title="Ask Zenit about your week" data-ask="What does my week look like?">This week</button><button type="button" title="Ask Zenit about this month" data-ask="What is coming up this month?">This month</button><button type="button" title="Ask Zenit for a year overview" data-ask="Give me an overview of my year.">This year</button><button type="button" title="Ask Zenit when you are free" data-ask="When am I free this week?">Free time</button></div>
  <form id="chatform"><input id="chatin" title="Type a question about your calendar and press Enter" maxlength="300" autocomplete="off" placeholder="Ask Zenit, or type “lunch with Ana tomorrow 2pm”" aria-label="Message Zenit"><button id="chatsend" title="Send your message to Zenit">Send</button></form>
@@ -263,7 +267,7 @@ Android or desktop Chrome: open the browser menu, then choose “Install app” 
   <li><b>Search and keyword highlight</b>: filter events, or highlight a word and dim the rest.</li>
   <li><b>Year view</b>: all 12 months with colored days. Tap a day to see its events.</li>
   <li><b>Free time</b>: finds gaps of 30+ minutes in the next 7 days and sends them by WhatsApp or copy.</li>
-  <li><b>Zenit chat</b>: ask “What do I have today?” or “When am I free?”. It can read replies aloud (Voice on/off).</li>
+  <li><b>Zenit chat</b>: ask “What do I have today?” or “When am I free?”. It can read replies aloud (Voice on/off). To chat, tap <b>Connect Pollinations</b> once: replies use your own Pollinations balance.</li>
   <li><b>Pocket Mode</b>: use every feature without Google. Add, move and delete events and they are saved in this browser. <b>Export / Import</b> backs them up as .ics or .json, or brings in events from another calendar.</li>
   <li><b>Dark / Light</b>, <b>Install</b> as an app, <b>Refresh</b>, <b>Settings</b> and <b>Request access</b> for early access.</li></ul></div>
  <div class="why"><h3>Why Zenit is so convenient</h3><ul>
@@ -290,7 +294,7 @@ Android or desktop Chrome: open the browser menu, then choose “Install app” 
   <li><b>Búsqueda y resaltado de palabras</b>: filtra eventos, o resalta una palabra y atenúa el resto.</li>
   <li><b>Vista anual</b>: los 12 meses con los días coloreados. Pulsa un día para ver sus eventos.</li>
   <li><b>Tiempo libre</b>: encuentra huecos de 30 minutos o más en los próximos 7 días y los envía por WhatsApp o los copia.</li>
-  <li><b>Chat de Zenit</b>: pregunta “¿Qué tengo hoy?” o “¿Cuándo estoy libre?”. Puede leer las respuestas en voz alta (Voz activada/desactivada).</li>
+  <li><b>Chat de Zenit</b>: pregunta “¿Qué tengo hoy?” o “¿Cuándo estoy libre?”. Puede leer las respuestas en voz alta (Voz activada/desactivada). Para chatear, pulsa <b>Conectar Pollinations</b> una vez: las respuestas usan tu propio saldo de Pollinations.</li>
   <li><b>Modo bolsillo</b>: usa todas las funciones sin Google. Añade, mueve y borra eventos y se guardan en este navegador. <b>Exportar / Importar</b> los copia como .ics o .json, o trae eventos de otro calendario.</li>
   <li><b>Oscuro / Claro</b>, <b>Instalar</b> como app, <b>Actualizar</b>, <b>Ajustes</b> y <b>Solicitar acceso</b> para el acceso anticipado.</li></ul></div>
  <div class="why"><h3>Por qué Zenit es tan cómodo</h3><ul>
@@ -1429,11 +1433,99 @@ $('#bdel').onclick=async()=>{
   function tick(){const n=new Date,t=String(n.getHours()).padStart(2,'0')+String(n.getMinutes()).padStart(2,'0');
     if(t!==last){last=t;ds.forEach((d,i)=>d.textContent=t[i])}}
   tick();setInterval(tick,1000)})();
-/* ZENIT CHAT: talks to the Cloudflare worker "cal" (Pollinations). Only a compact text digest of your events is sent, never the Google token. */
+/* ZENIT CHAT: talks to the Cloudflare worker "cal" (Pollinations) with the visitor's own Pollinations key.
+   Only a compact text digest of your events is sent, never the Google token. */
 const CHAT_URL='https://cal.paniaguai.workers.dev'; // change to your worker URL
 let chatMsgs=[],chatKey='',chatGen=0,chatBusy=false,cy={y:0,at:0,events:[]};
 const clog=$('#chatlog');
 function cadd(role,text){const d=document.createElement('div');d.className='cm '+(role==='user'?'me':'bot');d.textContent=text;clog.append(d);clog.scrollTop=clog.scrollHeight;return d}
+/* POLLINATIONS ACCOUNT (OAuth code flow with PKCE, all client-side).
+   PK only identifies Zenit on the consent screen. The visitor approves and Zenit receives their own sk_ key,
+   which is kept in this browser until it expires or they disconnect, and is sent only to the chat worker. */
+const PK='pk_jhaKLkSrqX3HFSzF',P_REDIRECT='https://easylandx.github.io/zenit/',
+  P_AUTH='https://enter.pollinations.ai/authorize',P_TOKEN='https://enter.pollinations.ai/api/oauth/token',
+  P_KEY='zenit-pollinations',P_FLOW='zenit-pollinations-flow';
+let pPending=null,pPrompt=null,pWaiting=false;
+const pFlow=()=>{try{return JSON.parse(store.get(P_FLOW))}catch{return null}};
+// true inside the sign-in popup while it finishes: that window must not start a chat of its own
+let pSilent=!!(window.ZOAUTH&&pFlow()?.popup&&pFlow().state===window.ZOAUTH.state);
+function pDrop(){try{localStorage.removeItem(P_KEY)}catch{}}
+function pKey(){
+  let j=null;try{j=JSON.parse(store.get(P_KEY))}catch{}
+  if(!j||!String(j.key).startsWith('sk_'))return'';
+  if(j.exp&&Date.now()>=j.exp){pDrop();return''}
+  return j.key;
+}
+function pollBtn(){
+  const b=$('#pollen'),in_=!!pKey();
+  b.textContent=tr(in_?'Disconnect Pollinations':'🔑 Connect Pollinations');
+  b.title=tr(in_?'Remove your Pollinations key from this browser':'Connect your Pollinations account to chat with Zenit');
+}
+function pAsk(text){ // a chat bubble with a Connect button
+  pPrompt?.remove();pPrompt=cadd('bot',text);
+  const b=document.createElement('button');b.type='button';b.textContent=tr('🔑 Connect Pollinations');b.onclick=pConnect;
+  pPrompt.append(document.createElement('br'),b);clog.scrollTop=clog.scrollHeight;
+}
+const b64u=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function pConnect(){
+  // The popup keeps this page (and the live Google sign-in) open. It has to open right on the tap.
+  const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+  const win=app?null:window.open('','zenit-pollinations','width=480,height=720');
+  try{
+    const rand=()=>b64u(crypto.getRandomValues(new Uint8Array(32))),verifier=rand(),state=rand();
+    const challenge=b64u(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    localStorage.setItem(P_FLOW,JSON.stringify({verifier,state,popup:!!win}));
+    pWaiting=true;
+    const u=P_AUTH+'?'+new URLSearchParams({response_type:'code',client_id:PK,redirect_uri:P_REDIRECT,state,code_challenge:challenge,code_challenge_method:'S256',models:'text'});
+    win?win.location.replace(u):location.assign(u);
+  }catch{win?.close();pAsk(tr('Could not start the Pollinations connection. Allow storage and pop-ups for this site, then try again.'))}
+}
+function pReady(){ // a key has just arrived: send the waiting question, or greet
+  pollBtn();pWaiting=false;
+  const q=pPending;pPending=null;pPrompt?.remove();pPrompt=null;
+  if(chatKey.startsWith('none'))return void cadd('bot',tr('Pollinations connected ✓'));
+  if(q){q.mine?.remove();talk(q.text,true)}else{chatKey='';chatSync()}
+}
+async function pFinish(r){ // runs on the way back from Pollinations
+  const f=pFlow();if(!f||f.state!==r.state)return;
+  try{localStorage.removeItem(P_FLOW)}catch{}
+  let ok=false;
+  if(r.code&&!r.error)try{
+    const res=await fetch(P_TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({grant_type:'authorization_code',code:r.code,client_id:PK,redirect_uri:P_REDIRECT,code_verifier:f.verifier})});
+    const j=await res.json();
+    if(!res.ok||!String(j.access_token).startsWith('sk_'))throw 0;
+    localStorage.setItem(P_KEY,JSON.stringify({key:j.access_token,exp:j.expires_in?Date.now()+j.expires_in*1000:0}));
+    ok=true;
+  }catch{}
+  const denied=r.error==='access_denied';
+  if(f.popup&&(ok||denied))window.close();
+  setTimeout(()=>{ // still here: same-tab sign-in, or a popup the browser kept open
+    pSilent=false;
+    if(ok)pReady();
+    else{pollBtn();pAsk(tr(denied?'Connect your Pollinations account whenever you want to chat.':'Pollinations did not complete the connection. Please try again.'))}
+  },300);
+}
+addEventListener('storage',e=>{ // the popup saved (or another tab removed) the key
+  if(e.key!==P_KEY)return;
+  pollBtn();
+  if(e.newValue&&pWaiting)pReady();
+  else if(e.newValue){pPrompt?.remove();pPrompt=null}
+});
+$('#pollen').onclick=()=>{if(!pKey())return void pConnect();pDrop();pollBtn();chatKey='';chatSync()};
+Object.assign(ES,{"🔑 Connect Pollinations":"🔑 Conectar Pollinations","Disconnect Pollinations":"Desconectar Pollinations",
+"Remove your Pollinations key from this browser":"Borra tu clave de Pollinations de este navegador",
+"Connect your Pollinations account to chat with Zenit":"Conecta tu cuenta de Pollinations para chatear con Zenit",
+"Connect your Pollinations account to chat with me. Adding events and ideas work without it.":"Conecta tu cuenta de Pollinations para chatear conmigo. Añadir eventos y pedir ideas funciona sin ella.",
+"Your Pollinations connection has expired. Connect again to keep chatting.":"Tu conexión con Pollinations ha caducado. Vuelve a conectar para seguir chateando.",
+"Could not start the Pollinations connection. Allow storage and pop-ups for this site, then try again.":"No se pudo iniciar la conexión con Pollinations. Permite el almacenamiento y las ventanas emergentes de este sitio y vuelve a intentarlo.",
+"Connect your Pollinations account whenever you want to chat.":"Conecta tu cuenta de Pollinations cuando quieras chatear.",
+"Pollinations did not complete the connection. Please try again.":"Pollinations no completó la conexión. Vuelve a intentarlo.",
+"Pollinations connected ✓":"Pollinations conectado ✓",
+"Your Pollinations balance or key budget has run out. Top it up or connect again.":"Se ha agotado tu saldo de Pollinations o el límite de tu clave. Recarga o vuelve a conectar.",
+"Your Pollinations key does not allow this chat. Connect again.":"Tu clave de Pollinations no permite este chat. Vuelve a conectar.",
+"Pollinations is busy. Please try again in a moment.":"Pollinations está ocupado. Vuelve a intentarlo en un momento."});
+
 async function chatYear(){ // whole current year, fetched when you first ask, cached 10 min
   const y=new Date().getFullYear();
   if(!token||pocket||(cy.y===y&&Date.now()-cy.at<6e5))return;
@@ -1464,16 +1556,31 @@ function chatCtx(){
   return out;
 }
 async function talk(text,show){
-  if(chatBusy)return;chatBusy=true;const gen=chatGen;
-  if(show)cadd('user',text);
+  if(chatBusy)return;
+  const key=pKey();
+  if(!key){ // keep the question and send it once the account is connected
+    const mine=show?cadd('user',text):null;pPending=show?{text,mine}:null;pollBtn();
+    return pAsk(tr('Connect your Pollinations account to chat with me. Adding events and ideas work without it.'));
+  }
+  chatBusy=true;const gen=chatGen;
+  const mine=show?cadd('user',text):null;
   chatMsgs.push({role:'user',content:text});
   const wait=cadd('bot','…');wait.classList.add('typing');
   try{
     if(show)await chatYear();
-    const r=await fetch(CHAT_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatMsgs.slice(-10),context:chatCtx(),lang:LANG})});
-    const j=await r.json();
-    if(!r.ok||!j.reply)throw Error(j.error?.message||'No reply');
+    const r=await fetch(CHAT_URL+'/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({messages:chatMsgs.slice(-10),context:chatCtx(),lang:LANG})});
+    const j=await r.json().catch(()=>({}));
     if(gen!==chatGen)return wait.remove();
+    if(r.status===401){
+      wait.remove();chatMsgs.pop();if(pKey()===key)pDrop();pollBtn();
+      pPending=show?{text,mine}:null;return pAsk(tr('Your Pollinations connection has expired. Connect again to keep chatting.'));
+    }
+    if(r.status===402||r.status===403){
+      wait.remove();chatMsgs.pop();
+      pPending=show?{text,mine}:null;return pAsk(tr(r.status===402?'Your Pollinations balance or key budget has run out. Top it up or connect again.':'Your Pollinations key does not allow this chat. Connect again.'));
+    }
+    if(r.status===429){wait.textContent=tr('Pollinations is busy. Please try again in a moment.');wait.classList.remove('typing');chatMsgs.pop();return}
+    if(!r.ok||!j.reply)throw Error(j.error?.message||'No reply');
     wait.textContent=j.reply;wait.classList.remove('typing');chatMsgs.push({role:'assistant',content:j.reply});speak(j.reply);
   }catch(e){
     if(gen===chatGen){wait.textContent=tr('I could not reach my brain just now. Please try again in a moment.');wait.classList.remove('typing');chatMsgs.pop()}
@@ -1481,8 +1588,8 @@ async function talk(text,show){
 }
 function chatSync(){ // starts a fresh conversation (with a greeting) whenever the data source changes
   const k0=pocket?'pocket':real.cals.length?'real':'none',key=k0+LANG;
-  if(key===chatKey)return;
-  chatKey=key;chatGen++;chatBusy=false;chatMsgs=[];clog.textContent='';if(typeof stopVoice==='function')stopVoice();
+  if(pSilent||key===chatKey)return;
+  chatKey=key;chatGen++;chatBusy=false;chatMsgs=[];pPending=null;pPrompt=null;clog.textContent='';if(typeof stopVoice==='function')stopVoice();
   if(k0==='none')return cadd('bot',tr('Hi, I’m Zenit 👋 Connect Google Calendar or try Pocket Mode, and I’ll go through your day, week, month and year with you.'));
   talk(tr('Hello! Greet me warmly in one short line, then remind me of today’s events and anything important coming up this week. Keep it brief.'),false);
 }
@@ -1943,7 +2050,7 @@ function applyLang(){
   document.title=LANG==='es'?'Zenit · Claridad al instante':'Zenit · Instant schedule clarity';
   document.querySelector('meta[name=description]').content=LANG==='es'?'Mira hoy, esta semana, este mes y todo el año desde tu Google Calendar.':'See today, this week, this month and the whole year from your Google Calendar.';
   document.querySelectorAll('#lang a').forEach(a=>a.setAttribute('aria-current',String(a.getAttribute('lang')===LANG)));
-  status();theme(document.documentElement.classList.contains('dark'));voiceBtn();
+  status();theme(document.documentElement.classList.contains('dark'));voiceBtn();pollBtn();
 }
 function setLang(l){
   if(l===LANG)return;LANG=l;store.set('lang',l);stopVoice();
@@ -1954,6 +2061,7 @@ document.querySelectorAll('#lang a').forEach(a=>a.onclick=e=>{e.preventDefault()
 collect();applyLang();
 restoreCal();say(savedNote());render();
 if(store.get('mode')==='pocket')setPocket(true);
+if(window.ZOAUTH)pFinish(window.ZOAUTH);
 </script>
 </body>
 </html>
