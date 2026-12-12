@@ -165,6 +165,8 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 #toast{position:fixed;z-index:95;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:14px;align-items:center;padding:8px 10px 8px 18px;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px #0004;max-width:calc(100vw - 24px)}
 #toast[hidden]{display:none}
 #toast button{background:transparent;color:inherit;border-color:currentColor;padding:4px 12px}
+#bulk .row label{flex:1;min-width:0}#bulk #blist label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);margin:0}
+#bulk #blist small{display:block;color:var(--mute)}#bfoot{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}#bfoot button{width:100%}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -191,6 +193,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
  <button id="theme" title="Switch between light and dark mode">Dark</button><button id="freebtn" title="Find free gaps in the next 7 days and share them">Free time</button><button id="install" title="Add Zenit to your home screen like a real app">Install</button><button id="yearbtn" title="See all 12 months at once, colored by calendar">Year view</button><button id="gear" title="Settings: Google Client ID and saved data">Settings</button>
  <button id="askbtn" title="Ask for early access with your Google email">Request access</button>
  <button id="sugbtn" title="Get event ideas for the categories your week is missing">✨ Ideas</button>
+ <button id="bulkbtn" title="Select several events and delete them at once">🗑 Bulk delete</button>
  <button id="addbtn" title="Add an event to your calendar. Zenit asks for permission the first time">+ Add event</button>
  <button id="connect" title="Sign in with Google (read-only by default). Click again to disconnect">Connect Google Calendar</button>
 </header>
@@ -223,6 +226,18 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 <dialog id="how"><h2>Install Zenit</h2><p>iPhone: open this page in Safari, tap Share, then “Add to Home Screen”.
 Android or desktop Chrome: open the browser menu, then choose “Install app” or “Add to Home screen”.</p><button title="Close this window" onclick="this.closest('dialog').close()">Close</button></dialog>
 <dialog id="detail"></dialog>
+<dialog id="bulk" aria-label="Bulk delete">
+<button type="button" onclick="bulk.close()">Close</button>
+<h2>Bulk delete</h2>
+<label>Show<select id="bsrc"><option value="all">All events</option><option value="app">Created with Zenit</option><option value="idea">Titles matching Zenit ideas</option><option value="other">Not tagged by Zenit</option></select></label>
+<input id="bq" type="search" placeholder="Search events" aria-label="Search events">
+<label>Calendar<select id="bcal"></select></label>
+<div class="row"><label>From<input id="bfrom" type="date"></label><label>To<input id="bto" type="date"></label></div>
+<label>Sort<select id="bsort"><option value="date">By event date</option><option value="made">Recently created first</option></select></label>
+<label class="chk"><input id="ball" type="checkbox"><span>Select all shown</span></label>
+<div id="blist"></div>
+<div id="bfoot"><button id="bdel" type="button" class="on"></button></div>
+</dialog>
 <dialog id="helpdlg" aria-label="Help">
  <button title="Close this window" onclick="this.closest('dialog').close()">Close</button>
  <div data-l="en"><h2>✨ Welcome to Zenit</h2>
@@ -367,7 +382,7 @@ const ES={
 "Filter every view by title, place, notes or attendee":"Filtra todas las vistas por título, lugar, notas o asistente","Search events":"Buscar eventos",
 "Help: what Zenit does and why it is so handy":"Ayuda: qué hace Zenit y por qué es tan práctico","Help":"Ayuda",
 "Invite a friend to use Zenit on WhatsApp":"Invita a un amigo a usar Zenit por WhatsApp","Share Zenit on WhatsApp":"Compartir Zenit por WhatsApp",
-"Refresh":"Actualizar","Reload your latest events from Google Calendar":"Recarga tus últimos eventos de Google Calendar",
+"🗑 Bulk delete":"🗑 Borrar varios","Bulk delete":"Borrar varios","Select several events and delete them at once":"Selecciona varios eventos y bórralos a la vez","Show":"Mostrar","All events":"Todos los eventos","Created with Zenit":"Creados con Zenit","Titles matching Zenit ideas":"Títulos que coinciden con ideas de Zenit","Not tagged by Zenit":"Sin etiqueta de Zenit","To":"Hasta","Sort":"Orden","By event date":"Por fecha del evento","Recently created first":"Creados recientemente primero","Select all shown":"Seleccionar todos los mostrados","Tap again to delete {0}":"Pulsa otra vez para borrar {0}","Delete {0} selected":"Borrar {0} seleccionados","repeats (this date only)":"se repite (solo esta fecha)","created {0}":"creado {0}","No events match.":"Ningún evento coincide.","All calendars":"Todos los calendarios","Deleting {0} of {1}…":"Borrando {0} de {1}…","Deleted {0} events.":"{0} eventos borrados.","Restored {0} events.":"{0} eventos restaurados.","Refresh":"Actualizar","Reload your latest events from Google Calendar":"Recarga tus últimos eventos de Google Calendar",
 "Demo Mode":"Modo demo","Try Zenit with sample events, no sign-in needed":"Prueba Zenit con eventos de ejemplo, sin iniciar sesión",
 "Dark":"Oscuro","Light":"Claro","Switch between light and dark mode":"Cambiar entre modo claro y oscuro",
 "Free time":"Tiempo libre","Find free gaps in the next 7 days and share them":"Encuentra huecos libres en los próximos 7 días y compártelos",
@@ -522,7 +537,7 @@ async function api(path,params){
 function parse(v,cal){
   const allDay=!!v.start.date,at=x=>new Date(x.date?x.date+'T00:00':x.dateTime);
   const video=v.hangoutLink||v.conferenceData?.entryPoints?.find(p=>p.entryPointType==='video')?.uri||(v.location||'').match(/https:\/\/\S*(zoom|teams|meet|webex)\S*/i)?.[0];
-  return{cal,gid:v.id,allDay,free:v.transparency==='transparent',s:at(v.start),e:at(v.end),title:v.summary||tr('(No title)'),loc:v.location||'',desc:plain(v.description),att:(v.attendees||[]).map(a=>a.displayName||a.email),video:url(video),link:url(v.htmlLink)};
+  return{cal,gid:v.id,app:v.extendedProperties?.private?.zenit==='1',made:v.created||'',rec:!!v.recurringEventId,allDay,free:v.transparency==='transparent',s:at(v.start),e:at(v.end),title:v.summary||tr('(No title)'),loc:v.location||'',desc:plain(v.description),att:(v.attendees||[]).map(a=>a.displayName||a.email),video:url(video),link:url(v.htmlLink)};
 }
 async function load(){
   if(!token)return;
@@ -560,7 +575,7 @@ function sample(){
 function row(e,when,cls=''){
   const i=shown.push(e)-1,hay=(e.title+' '+e.loc+' '+e.desc).toLowerCase();
   if(word)cls+=hay.includes(word)?' hit':' dim';
-  const meta=[e.allDay?tr('All day'):dur(e.e-e.s),e.video?tr('📹 Video'):'',e.loc&&!e.loc.startsWith('http')?'📍 '+esc(e.loc):''].filter(Boolean).join(' · ');
+  const meta=[e.allDay?tr('All day'):dur(e.e-e.s),e.video?tr('📹 Video'):'',e.app?'✦ Zenit':'',e.loc&&!e.loc.startsWith('http')?'📍 '+esc(e.loc):''].filter(Boolean).join(' · ');
   if(editable(e))cls+=' mv';
   return`<button class="ev ${cls}" title="Open event details" data-i="${i}" style="--c:${esc(e.cal.color)}"><time>${when}</time><span class="b">${esc(e.title)}<small>${meta}</small></span></button>`;
 }
@@ -639,7 +654,7 @@ function inspect(e){
   <div><span class="dot" style="--c:${esc(e.cal.color)}"></span>${esc(e.cal.name)}</div>
   <div>${short(e.s)}${e.allDay?(day(e.e,-1)>e.s?' '+tr('to')+' '+short(day(e.e,-1)):', '+tr('all day')):', '+time(e.s)+' '+tr('to')+' '+(+day(e.s)!==+day(e.e)?short(e.e)+' ':'')+time(e.e)+' ('+dur(e.e-e.s)+')'}</div>
   ${e.loc?`<div>📍 ${esc(e.loc)}</div>`:''}${e.video?`<div><a href="${esc(e.video)}" target="_blank" rel="noopener">${tr('Join video call')}</a></div>`:''}
-  ${e.att.length?`<div><b>${tr('Attendees')}</b><br>${e.att.map(esc).join('<br>')}</div>`:''}<p>${esc(e.desc||tr('No description.'))}</p>
+  ${e.att.length?`<div><b>${tr('Attendees')}</b><br>${e.att.map(esc).join('<br>')}</div>`:''}${e.app?`<div>✦ ${tr('Created with Zenit')}</div>`:''}<p>${esc(e.desc||tr('No description.'))}</p>
   ${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">${tr('Open in Google Calendar')}</a>`:`<small>${tr('Sample events have no Google Calendar link.')}</small>`}`;
   $('#detail').showModal();
 }
@@ -894,7 +909,9 @@ function grantWrite(){return new Promise((ok,no)=>{
     error_callback:e=>no(Error(e.type==='popup_failed_to_open'?tr('Allow pop-ups for this site, then try again.'):tr('Permission was not completed.')))
   }).requestAccessToken();
 })}
+const TAG={private:{zenit:'1'}};
 async function gwrite(path,method,body,params){
+  if(method==='POST'&&body)body={...body,extendedProperties:TAG};
   if(!canWrite)await grantWrite();
   const r=await fetch(API+path+(params?'?'+new URLSearchParams(params):''),{method,headers:{Authorization:'Bearer '+token,...(body&&{'Content-Type':'application/json'})},body:body?JSON.stringify(body):undefined});
   const j=r.status===204?{}:await r.json().catch(()=>({}));
@@ -948,7 +965,7 @@ function dropEvent(id){
   for(const arr of new Set([real.events,data.events,demoExtra,...Object.values(yc),cy.events]))if(arr)for(let i=arr.length-1;i>=0;i--)if(gone(arr[i]))arr.splice(i,1);
 }
 function done(ev,wasDemo){
-  putEvent(ev);lastMade={id:ev.gid,cal:ev.cal.id,demo:wasDemo};
+  if(wasDemo)ev.app=true;putEvent(ev);lastMade={id:ev.gid,cal:ev.cal.id,demo:wasDemo};
   $('#undo').hidden=false;render();
   if(ideasFlow){ // came from the ideas panel: go back to it, with proof the event was added
     ideasFlow=false;sugAdded={ev,m:lastMade};$('#add').close();showIdeas();return;
@@ -981,7 +998,9 @@ async function quickAdd(){
   const btn=$('#aquickgo');btn.disabled=true;
   try{
     const j=await gwrite('calendars/'+encodeURIComponent(cal.id)+'/events/quickAdd','POST',null,{text:t});
-    const ev=parse(j,cal);ev.gid=j.id;done(ev,false);
+    const ev=parse(j,cal);ev.gid=j.id;
+    try{await gwrite(evPath(ev),'PATCH',{extendedProperties:TAG});ev.app=true}catch{} // quickAdd cannot tag while creating
+    done(ev,false);
   }catch(e){aerr(e.message)}finally{btn.disabled=false}
 }
 async function undoAdd(m=lastMade){
@@ -1033,7 +1052,7 @@ async function removeEvent(e){
   try{if(!demo)await gwrite(evPath(e),'DELETE')}catch(err){reinsert(snap);return say(err.message)}
   toast(tr('Event deleted.'),()=>restoreEvent(snap));
 }
-async function restoreEvent(snap){
+async function restoreEvent(snap,quiet){
   const ev={...snap};
   try{
     if(!demo){
@@ -1046,7 +1065,7 @@ async function restoreEvent(snap){
         ev.gid=j.id;ev.link=url(j.htmlLink);
       }
     }
-    reinsert(ev);if(!demo)saveCal();toast(tr('Event restored.'));
+    reinsert(ev);if(!demo)saveCal();if(!quiet)toast(tr('Event restored.'));return true;
   }catch(err){say(err.message)}
 }
 // the event window gets a keyboard/phone-friendly way to do the same
@@ -1220,7 +1239,7 @@ async function fillWeek(mode='week'){
         const j=await gwrite('calendars/'+encodeURIComponent(cal.id)+'/events','POST',{summary:g.title,start:{dateTime:g.s.toISOString(),timeZone:tz},end:{dateTime:g.e.toISOString(),timeZone:tz}});
         ev=parse(j,cal);ev.gid=j.id;
       }
-      putEvent(ev);made.push({g,m:{id:ev.gid,cal:cal.id,demo}});
+      if(demo)ev.app=true;putEvent(ev);made.push({g,m:{id:ev.gid,cal:cal.id,demo}});
     }
   }catch(e){say(e.message)}
   finally{btns.forEach(x=>x.disabled=false)}
@@ -1252,6 +1271,56 @@ $('#sug').addEventListener('click',e=>{
     const g=sugs[+b.dataset.sg];$('#sug').close();sugAdded=null;openAdd('',{title:g.title,s:g.s,e:g.e});ideasFlow=$('#add').open;ideasCat=g.k;if(!ideasFlow)showIdeas();
   }
 });
+
+/* BULK DELETE. Events made here carry a private "zenit" tag in Google Calendar; older ones have none. */
+const bsel=new Set;let bshown=[],barm=false,bbusy=false;
+const bkey=e=>e.cal.id+'|'+e.gid;
+const ideaNames=new Set(Object.values(CATS).flatMap(c=>c.ideas.flatMap(([n])=>[n,ES[n]||n])));
+function bfoot(){const b=$('#bdel');b.disabled=bbusy||!bsel.size;b.textContent=tr(barm?'Tap again to delete {0}':'Delete {0} selected',bsel.size);$('#ball').checked=!!bshown.length&&bshown.every(e=>bsel.has(bkey(e)))}
+function bdraw(){
+  barm=false;
+  const src=$('#bsrc').value,q=$('#bq').value.trim().toLowerCase(),c=$('#bcal').value,from=$('#bfrom').value,to=$('#bto').value,seen=new Set;
+  bshown=data.events.filter(e=>{const k=bkey(e),d=dkey(e.s);
+    if(seen.has(k)||!editable(e))return false;seen.add(k);
+    return(src==='all'||(src==='app'&&e.app)||(src==='idea'&&ideaNames.has(e.title))||(src==='other'&&!e.app))
+      &&(!c||e.cal.id===c)&&(!from||d>=from)&&(!to||d<=to)&&(!q||(e.title+' '+e.loc+' '+e.desc).toLowerCase().includes(q))});
+  bshown.sort($('#bsort').value==='made'?(a,b)=>String(b.made||'').localeCompare(a.made||''):(a,b)=>a.s-b.s);
+  const visible=new Set(bshown.map(bkey));for(const k of bsel)if(!visible.has(k))bsel.delete(k); // never delete what you cannot see
+  $('#blist').innerHTML=bshown.map((e,i)=>`<label><input type="checkbox" data-n="${i}" ${bsel.has(bkey(e))?'checked':''}><span>${e.app?'✦ ':''}${esc(e.title)}<small>${short(e.s)}${e.allDay?'':', '+time(e.s)} · ${esc(e.cal.name)}${e.rec?' · '+tr('repeats (this date only)'):''}${e.made?' · '+tr('created {0}',short(new Date(e.made))):''}</small></span></label>`).join('')||'<p>'+tr('No events match.')+'</p>';
+  bfoot();
+}
+$('#bulkbtn').onclick=()=>{
+  if(!demo&&!token)return needConnect();
+  bsel.clear();$('#bsrc').value='all';$('#bq').value='';$('#bfrom').value=ymd(new Date);$('#bto').value='';
+  const cals=addCals();$('#bcal').innerHTML=`<option value="">${tr('All calendars')}</option>`+cals.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  bdraw();$('#bulk').showModal();
+};
+$('#bulk').addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.dataset.n!=null){const k=bkey(bshown[+t.dataset.n]);t.checked?bsel.add(k):bsel.delete(k);barm=false;return bfoot()}
+  if(t.id==='ball'){bshown.forEach(e=>t.checked?bsel.add(bkey(e)):bsel.delete(bkey(e)))}
+  bdraw();
+});
+$('#bdel').onclick=async()=>{
+  if(!barm){barm=true;return bfoot()}
+  const list=bshown.filter(e=>bsel.has(bkey(e))),gone=[],wasDemo=demo;
+  bbusy=true;barm=false;bfoot();
+  try{
+    if(!wasDemo&&!canWrite)await grantWrite();
+    for(const e of list){
+      $('#bdel').textContent=tr('Deleting {0} of {1}…',gone.length+1,list.length);
+      const snap={...e};
+      if(!wasDemo)try{await gwrite(evPath(e),'DELETE')}catch(err){if(!/has been deleted|not found/i.test(err.message))throw err}
+      dropEvent(e.gid);bsel.delete(bkey(e));gone.push(snap);
+    }
+  }catch(err){say(err.message)}
+  bbusy=false;
+  if(lastMade&&gone.some(e=>e.gid===lastMade.id)){lastMade=null;$('#undo').hidden=true}
+  if(!wasDemo)saveCal();render();bdraw();
+  if(!gone.length)return;
+  $('#bulk').close();
+  toast(tr('Deleted {0} events.',gone.length),async()=>{if(demo!==wasDemo)return;let n=0;for(const x of gone)if(await restoreEvent(x,true))n++;toast(tr('Restored {0} events.',n))});
+};
 /* CLOCK: flip-style time beside the date (24h, local time). Click opens the full clock page. */
 (function(){const ds=document.querySelectorAll('#clock .d');let last='';
   function tick(){const n=new Date,t=String(n.getHours()).padStart(2,'0')+String(n.getMinutes()).padStart(2,'0');
@@ -1478,7 +1547,7 @@ async function chatAdd(raw){
       ev=parse(j,cal);ev.gid=j.id;
     }
     const clash=p.allDay?null:data.events.find(x=>!x.allDay&&!x.free&&!hidden.has(x.cal.id)&&x.s<ev.e&&x.e>ev.s);
-    putEvent(ev);const rec=lastMade={id:ev.gid,cal:ev.cal.id,demo};$('#undo').hidden=false;render();
+    if(demo)ev.app=true;putEvent(ev);const rec=lastMade={id:ev.gid,cal:ev.cal.id,demo};$('#undo').hidden=false;render();
     const when=short(ev.s)+(p.allDay?', '+L.all:', '+time(ev.s)+' '+L.to+' '+time(ev.e));
     bub.textContent='';
     const h=document.createElement('div');h.textContent=L.added+' '+ev.title;h.style.fontWeight='600';
