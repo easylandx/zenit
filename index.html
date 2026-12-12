@@ -168,6 +168,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 #bulk .row label{flex:1;min-width:0}#bulk #blist label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);margin:0}
 #bulk #blist small{display:block;color:var(--mute)}#bfoot{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}#bfoot button{width:100%}
 .pn{display:flex;gap:6px;flex-basis:100%;width:100%;margin-top:8px}.pn button{font-size:14px;padding:4px 14px}.pn{justify-content:space-between}section>h2{flex-wrap:wrap}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%;width:100%;font-size:13px;color:var(--mute)}.key>span{display:inline-flex;align-items:center;gap:5px}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -574,11 +575,12 @@ function sample(){
     ev(2,13,0,1440,'Christmas Eve'),ev(2,14,0,1440,'Christmas Day'),ev(0,17,20,120,'Dinner with friends'),ev(2,20,0,1440,'New Year’s Eve'),...demoExtra.map(e=>({...e,cal:C.find(c=>c.id===e.cal.id)||e.cal}))]};
 }
 function row(e,when,cls=''){
+  const k=catOf(e),color=k?CATS[k].c:e.cal.color;
   const i=shown.push(e)-1,hay=(e.title+' '+e.loc+' '+e.desc).toLowerCase();
   if(word)cls+=hay.includes(word)?' hit':' dim';
   const meta=[e.allDay?tr('All day'):dur(e.e-e.s),e.video?tr('📹 Video'):'',e.app?'✦ Zenit':'',e.loc&&!e.loc.startsWith('http')?'📍 '+esc(e.loc):''].filter(Boolean).join(' · ');
   if(editable(e))cls+=' mv';
-  return`<button class="ev ${cls}" title="Open event details" data-i="${i}" style="--c:${esc(e.cal.color)}"><time>${when}</time><span class="b">${esc(e.title)}<small>${meta}</small></span></button>`;
+  return`<button class="ev ${cls}" title="Open event details" data-i="${i}" style="--c:${esc(color)}"><time>${when}</time><span class="b">${k?CATS[k].i+' ':''}${esc(e.title)}<small>${meta}</small></span></button>`;
 }
 const range=e=>e.allDay?tr('All day'):time(e.s)+'<br>'+time(e.e);
 const none=t=>`<p class="empty">${data.cals.length?t:tr('Connect Google Calendar or try Demo Mode.')}</p>`;
@@ -623,6 +625,8 @@ function render(){
   nerr='';if(off[1])need(tx,day(tx,1));if(off[2])need(ws,wEnd);if(off[3])need(mStart,mEnd);
   shown=[];$('#date').textContent=fmt(now,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   $('#pills').innerHTML=data.cals.map((c,i)=>`<button class="pill ${hidden.has(c.id)?'off':''}" title="${esc(tr(hidden.has(c.id)?'Show the calendar {0}':'Hide the calendar {0}',c.name))}" data-c="${i}" aria-pressed="${!hidden.has(c.id)}" style="--c:${esc(c.color)}"><span class="dot"></span>${esc(c.name)}</button>`).join('');
+  const used=new Set(data.events.map(catOf)); // colour key for the categories present
+  $('#pills').insertAdjacentHTML('beforeend',`<div class="key">${Object.keys(CATS).filter(k=>used.has(k)).map(k=>`<span style="--c:${CATS[k].c}"><span class="dot"></span>${CATS[k].i} ${esc(tr(CATS[k].n))}</span>`).join('')}</div>`);
   const all=data.events.filter(e=>!hidden.has(e.cal.id)&&(!q||[e.title,e.loc,e.desc,...e.att].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.s-b.s);
 
   const today=all.filter(e=>on(e,t0,t1)),focus=today.find(e=>!e.allDay&&e.e>now);
@@ -1123,7 +1127,7 @@ function tick(){
 }
 function startDrag(){
   const d=drag;if(!d||d.on)return;d.on=true;clearTimeout(d.timer);const e=d.e;
-  d.g=document.createElement('div');d.g.className='ghost';d.g.style.setProperty('--c',e.cal.color);
+  d.g=document.createElement('div');d.g.className='ghost';d.g.style.setProperty('--c',catOf(e)?CATS[catOf(e)].c:e.cal.color);
   d.g.innerHTML=`<b>${esc(e.title)}</b><small>${esc(e.allDay?tr('All day'):time(e.s)+' – '+time(e.e))}</small>`;
   document.body.append(d.g);d.b.classList.add('lift');document.body.classList.add('dragging');
   const t0=day(new Date);let h=`<div class="bin" data-del="1">🗑 ${esc(tr('Drop here to delete'))}</div><div id="days">`,mo=-1;
