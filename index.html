@@ -536,10 +536,13 @@ async function api(path,params){
   }while(page);
   return items;
 }
+// Events made here carry their category emoji in the Google title; the app hides it because it draws its own.
+const MARK=/^(?:🏃|🥂|📚|🏡|🎨|🎯|🧘|🛒|✦)\s*/u;
+const marked=(title,loc)=>{const t=title.replace(MARK,''),k=catOf({title:t,loc:loc||''});return(k?CATS[k].i:'✦')+' '+t};
 function parse(v,cal){
   const allDay=!!v.start.date,at=x=>new Date(x.date?x.date+'T00:00':x.dateTime);
   const video=v.hangoutLink||v.conferenceData?.entryPoints?.find(p=>p.entryPointType==='video')?.uri||(v.location||'').match(/https:\/\/\S*(zoom|teams|meet|webex)\S*/i)?.[0];
-  return{cal,gid:v.id,app:v.extendedProperties?.private?.zenit==='1',made:v.created||'',rec:!!v.recurringEventId,allDay,free:v.transparency==='transparent',s:at(v.start),e:at(v.end),title:v.summary||tr('(No title)'),loc:v.location||'',desc:plain(v.description),att:(v.attendees||[]).map(a=>a.displayName||a.email),video:url(video),link:url(v.htmlLink)};
+  return{cal,gid:v.id,gc:v.colorId||'',app:v.extendedProperties?.private?.zenit==='1',made:v.created||'',rec:!!v.recurringEventId,allDay,free:v.transparency==='transparent',s:at(v.start),e:at(v.end),title:(v.extendedProperties?.private?.zenit==='1'?v.summary?.replace(MARK,''):v.summary)||tr('(No title)'),loc:v.location||'',desc:plain(v.description),att:(v.attendees||[]).map(a=>a.displayName||a.email),video:url(video),link:url(v.htmlLink)};
 }
 async function load(){
   if(!token)return;
@@ -574,8 +577,10 @@ function sample(){
     ev(1,6,12,60,'Project review','','https://meet.google.com/'),ev(1,10,9,180,'Quarterly planning','HQ'),
     ev(2,13,0,1440,'Christmas Eve'),ev(2,14,0,1440,'Christmas Day'),ev(0,17,20,120,'Dinner with friends'),ev(2,20,0,1440,'New Year’s Eve'),...demoExtra.map(e=>({...e,cal:C.find(c=>c.id===e.cal.id)||e.cal}))]};
 }
+const GC={'1':'#7986cb','2':'#33b679','3':'#8e24aa','4':'#e67c73','5':'#f6bf26','6':'#f4511e','7':'#039be5','8':'#616161','9':'#3f51b5','10':'#0b8043','11':'#d50000'};
+const colorOf=e=>GC[e.gc]||CATS[catOf(e)]?.c||e.cal.color; // a colour set in Google wins
 function row(e,when,cls=''){
-  const k=catOf(e),color=k?CATS[k].c:e.cal.color;
+  const k=catOf(e),color=colorOf(e);
   const i=shown.push(e)-1,hay=(e.title+' '+e.loc+' '+e.desc).toLowerCase();
   if(word)cls+=hay.includes(word)?' hit':' dim';
   const meta=[e.allDay?tr('All day'):dur(e.e-e.s),e.video?tr('📹 Video'):'',e.app?'✦ Zenit':'',e.loc&&!e.loc.startsWith('http')?'📍 '+esc(e.loc):''].filter(Boolean).join(' · ');
@@ -946,7 +951,10 @@ function grantWrite(){return new Promise((ok,no)=>{
 })}
 const TAG={private:{zenit:'1'}};
 async function gwrite(path,method,body,params){
-  if(method==='POST'&&body)body={...body,extendedProperties:TAG};
+  if(method==='POST'&&body&&!body.extendedProperties){
+    const k=catOf({title:body.summary,loc:body.location||''});
+    body={...(k&&{colorId:CATS[k].g}),...body,summary:marked(body.summary,body.location),extendedProperties:TAG};
+  }
   if(!canWrite)await grantWrite();
   const r=await fetch(API+path+(params?'?'+new URLSearchParams(params):''),{method,headers:{Authorization:'Bearer '+token,...(body&&{'Content-Type':'application/json'})},body:body?JSON.stringify(body):undefined});
   const j=r.status===204?{}:await r.json().catch(()=>({}));
@@ -1034,7 +1042,7 @@ async function quickAdd(){
   try{
     const j=await gwrite('calendars/'+encodeURIComponent(cal.id)+'/events/quickAdd','POST',null,{text:t});
     const ev=parse(j,cal);ev.gid=j.id;
-    try{await gwrite(evPath(ev),'PATCH',{extendedProperties:TAG});ev.app=true}catch{} // quickAdd cannot tag while creating
+    try{const k=catOf(ev);await gwrite(evPath(ev),'PATCH',{summary:marked(ev.title,ev.loc),extendedProperties:TAG,...(k&&{colorId:CATS[k].g})});ev.app=true;if(k)ev.gc=CATS[k].g}catch{} // quickAdd cannot tag while creating
     done(ev,false);
   }catch(e){aerr(e.message)}finally{btn.disabled=false}
 }
@@ -1095,7 +1103,7 @@ async function restoreEvent(snap,quiet){
       catch{ // fall back to a fresh copy
         const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
         const j=await gwrite('calendars/'+encodeURIComponent(snap.cal.id)+'/events','POST',{summary:snap.title,
-          ...(snap.loc&&{location:snap.loc}),...(snap.desc&&{description:snap.desc}),...(snap.free&&{transparency:'transparent'}),
+          ...(snap.loc&&{location:snap.loc}),...(snap.desc&&{description:snap.desc}),...(snap.free&&{transparency:'transparent'}),...(snap.gc&&{colorId:snap.gc}),...(!snap.app&&{extendedProperties:{}}),
           ...(snap.allDay?{start:{date:dkey(snap.s)},end:{date:dkey(snap.e)}}:{start:{dateTime:snap.s.toISOString(),timeZone:tz},end:{dateTime:snap.e.toISOString(),timeZone:tz}})});
         ev.gid=j.id;ev.link=url(j.htmlLink);
       }
@@ -1127,7 +1135,7 @@ function tick(){
 }
 function startDrag(){
   const d=drag;if(!d||d.on)return;d.on=true;clearTimeout(d.timer);const e=d.e;
-  d.g=document.createElement('div');d.g.className='ghost';d.g.style.setProperty('--c',catOf(e)?CATS[catOf(e)].c:e.cal.color);
+  d.g=document.createElement('div');d.g.className='ghost';d.g.style.setProperty('--c',colorOf(e));
   d.g.innerHTML=`<b>${esc(e.title)}</b><small>${esc(e.allDay?tr('All day'):time(e.s)+' – '+time(e.e))}</small>`;
   document.body.append(d.g);d.b.classList.add('lift');document.body.classList.add('dragging');
   const t0=day(new Date);let h=`<div class="bin" data-del="1">🗑 ${esc(tr('Drop here to delete'))}</div><div id="days">`,mo=-1;
@@ -1185,14 +1193,14 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 /* IDEAS: suggests events by category. It reads which categories your next 7 days already have (matched by words in event
    titles) and fits ideas for the missing ones into your free gaps. All local rules: nothing is sent anywhere. */
 const CATS={
-  health:{c:'#2b8a3e',n:'Health & fitness',i:'🏃',k:/\b(run|gym|yoga|workout|swim|walk|fitness|pilates|doctor|dentist|physio|cycl|hike|training|corre|gimnasio|nadar|nataci|caminata|m[eé]dico|dentista|fisio|bici|senderismo|entrena)/i,w:[[7,9],[17.5,20]],ideas:[['Easy run',45],['Yoga session',60],['Walk in the park',40],['Gym workout',60],['Swim',45],['Stretch break',20],['Bike ride',60],['Morning stretching',15],['Jog by the river',40],['Strength training',45],['Dance session',45],['Pilates class',50],['Evening walk',30],['Foam rolling',20]]},
-  social:{c:'#d6336c',n:'Friends & social',i:'🥂',k:/\b(dinner|lunch|coffee|drinks|party|birthday|friends|brunch|date|cena|comida|caf[eé]|copas|fiesta|cumplea\w*|amigos?|almuerzo)\b/i,w:[[19,21.5],[12.5,14]],ideas:[['Coffee with a friend',60],['Meal with friends',120],['Call an old friend',30],['Board-game night',150],['Catch-up over a meal',75],['Visit a friend',90],['Go out for a drink',90],['Video call with a friend',30],['Picnic with friends',120],['Game night',120],['Surprise someone with a visit',60],['Join a club meetup',90],['Walk and talk with a friend',60],['Host a dinner',150]]},
-  learn:{c:'#1971c2',n:'Learning',i:'📚',k:/\b(class|course|study|lesson|read|learn|practice|workshop|lecture|language|clase|curso|estudi|lecci|leer|lectura|aprend|taller|idioma)/i,w:[[8,10],[20,22]],ideas:[['Read 30 pages',30],['Language practice',30],['Online course lesson',45],['Try a new recipe',60],['Watch a documentary',60],['Listen to a podcast',30],['Practice an instrument',40],['Watch a TED talk',20],['Learn 10 new words',20],['Take an online class',60],['Read an article in depth',30],['Practice a skill',45],['Take notes on a book',30],['Study a new topic',45]]},
-  family:{c:'#d9480f',n:'Family & home',i:'🏡',k:/\b(family|mom|dad|kids?|school|parents|grand\w*|home|familia|mam[aá]|pap[aá]|hijos?|colegio|padres|abuel\w*|casa)\b/i,w:[[10,12],[17,19]],ideas:[['Family meal',90],['Call the family',30],['Family walk',60],['Family movie time',120],['Plan the weekend together',30],['Cook together',90],['Board games with the family',90],['Family game night',90],['Bake together',90],['Call grandparents',30],['Family bike ride',90],['Look at old photos',45],['Help with homework',45],['Family dinner out',120]]},
-  fun:{c:'#b36b00',n:'Fun & hobbies',i:'🎨',k:/\b(hobby|music|guitar|paint\w*|game|movie|concert|museum|gig|photo\w*|cinema|theat(re|er)|m[uú]sica|guitarra|pintar|juego|pel[ií]cula|concierto|museo|foto\w*|cine|teatro)\b/i,w:[[17,20],[10,13]],ideas:[['Visit a museum',120],['Photo walk',90],['Play music',45],['Cinema',150],['Draw or paint',60],['Write in a journal',30],['Go to a concert',150],['Try a new café',60],['Karaoke night',120],['Visit an exhibition',90],['Watch a favorite film',120],['Do a puzzle',60],['Play video games',60],['Go stargazing',60]]},
-  focus:{c:'#0b7285',n:'Work & focus',i:'🎯',k:/\b(focus|deep work|plan\w*|review|project|deadline|budget|report|standup|meeting|client|call|reuni[oó]n|proyecto|informe|presupuesto|llamada|cliente|revisi[oó]n|planific\w*)\b/i,w:[[9,11],[14,16]],ideas:[['Deep work block',90],['Weekly review',30],['Plan next week',30],['Inbox zero',30],['Tidy your desk',20],['Learn something new for work',45],['Prepare tomorrow’s priorities',20],['Clear your to-do list',45],['Write a status update',20],['Brainstorm ideas',45],['Review goals',30],['Organize files',30],['Prepare a presentation',60],['Focus sprint',50]]},
-  care:{c:'#7048e8',n:'Self-care',i:'🧘',k:/\b(meditat\w*|massage|spa|nap|relax\w*|rest|break|meditar|masaje|siesta|descans\w*|relaj\w*)\b/i,w:[[7,8.5],[20,22]],ideas:[['Meditation',15],['Quiet reading time',30],['Quiet cup of tea',20],['Screen-free hour',60],['Massage',60],['Take a bath',45],['Gentle stretching',20],['Breathing exercises',10],['Walk without phone',30],['Listen to calm music',20],['Skincare routine',20],['Early night',60],['Gratitude journaling',15],['Sit in the sun',20]]},
-  chores:{c:'#495057',n:'Errands & chores',i:'🛒',k:/\b(shop\w*|grocer\w*|clean\w*|laundry|errands?|bank|pharmacy|repair|meal prep|compra\w*|limpi\w*|colada|recados?|banco|farmacia|reparar)\b/i,w:[[10,12],[17,19]],ideas:[['Grocery run',45],['Meal prep',90],['Tidy up',30],['Laundry',40],['Pay bills',20],['Declutter a drawer',30],['Water the plants',15],['Clean the kitchen',40],['Change the bedsheets',20],['Organize the closet',60],['Take out the recycling',15],['Fix something at home',45],['Plan the week’s meals',30],['Return a package',30]]}
+  health:{c:'#0b8043',g:'10',n:'Health & fitness',i:'🏃',k:/\b(run|gym|yoga|workout|swim|walk|fitness|pilates|doctor|dentist|physio|cycl|hike|training|corre|gimnasio|nadar|nataci|caminata|m[eé]dico|dentista|fisio|bici|senderismo|entrena)/i,w:[[7,9],[17.5,20]],ideas:[['Easy run',45],['Yoga session',60],['Walk in the park',40],['Gym workout',60],['Swim',45],['Stretch break',20],['Bike ride',60],['Morning stretching',15],['Jog by the river',40],['Strength training',45],['Dance session',45],['Pilates class',50],['Evening walk',30],['Foam rolling',20]]},
+  social:{c:'#e67c73',g:'4',n:'Friends & social',i:'🥂',k:/\b(dinner|lunch|coffee|drinks|party|birthday|friends|brunch|date|cena|comida|caf[eé]|copas|fiesta|cumplea\w*|amigos?|almuerzo)\b/i,w:[[19,21.5],[12.5,14]],ideas:[['Coffee with a friend',60],['Meal with friends',120],['Call an old friend',30],['Board-game night',150],['Catch-up over a meal',75],['Visit a friend',90],['Go out for a drink',90],['Video call with a friend',30],['Picnic with friends',120],['Game night',120],['Surprise someone with a visit',60],['Join a club meetup',90],['Walk and talk with a friend',60],['Host a dinner',150]]},
+  learn:{c:'#3f51b5',g:'9',n:'Learning',i:'📚',k:/\b(class|course|study|lesson|read|learn|practice|workshop|lecture|language|clase|curso|estudi|lecci|leer|lectura|aprend|taller|idioma)/i,w:[[8,10],[20,22]],ideas:[['Read 30 pages',30],['Language practice',30],['Online course lesson',45],['Try a new recipe',60],['Watch a documentary',60],['Listen to a podcast',30],['Practice an instrument',40],['Watch a TED talk',20],['Learn 10 new words',20],['Take an online class',60],['Read an article in depth',30],['Practice a skill',45],['Take notes on a book',30],['Study a new topic',45]]},
+  family:{c:'#f4511e',g:'6',n:'Family & home',i:'🏡',k:/\b(family|mom|dad|kids?|school|parents|grand\w*|home|familia|mam[aá]|pap[aá]|hijos?|colegio|padres|abuel\w*|casa)\b/i,w:[[10,12],[17,19]],ideas:[['Family meal',90],['Call the family',30],['Family walk',60],['Family movie time',120],['Plan the weekend together',30],['Cook together',90],['Board games with the family',90],['Family game night',90],['Bake together',90],['Call grandparents',30],['Family bike ride',90],['Look at old photos',45],['Help with homework',45],['Family dinner out',120]]},
+  fun:{c:'#7986cb',g:'1',n:'Fun & hobbies',i:'🎨',k:/\b(hobby|music|guitar|paint\w*|game|movie|concert|museum|gig|photo\w*|cinema|theat(re|er)|m[uú]sica|guitarra|pintar|juego|pel[ií]cula|concierto|museo|foto\w*|cine|teatro)\b/i,w:[[17,20],[10,13]],ideas:[['Visit a museum',120],['Photo walk',90],['Play music',45],['Cinema',150],['Draw or paint',60],['Write in a journal',30],['Go to a concert',150],['Try a new café',60],['Karaoke night',120],['Visit an exhibition',90],['Watch a favorite film',120],['Do a puzzle',60],['Play video games',60],['Go stargazing',60]]},
+  focus:{c:'#039be5',g:'7',n:'Work & focus',i:'🎯',k:/\b(focus|deep work|plan\w*|review|project|deadline|budget|report|standup|meeting|client|call|reuni[oó]n|proyecto|informe|presupuesto|llamada|cliente|revisi[oó]n|planific\w*)\b/i,w:[[9,11],[14,16]],ideas:[['Deep work block',90],['Weekly review',30],['Plan next week',30],['Inbox zero',30],['Tidy your desk',20],['Learn something new for work',45],['Prepare tomorrow’s priorities',20],['Clear your to-do list',45],['Write a status update',20],['Brainstorm ideas',45],['Review goals',30],['Organize files',30],['Prepare a presentation',60],['Focus sprint',50]]},
+  care:{c:'#8e24aa',g:'3',n:'Self-care',i:'🧘',k:/\b(meditat\w*|massage|spa|nap|relax\w*|rest|break|meditar|masaje|siesta|descans\w*|relaj\w*)\b/i,w:[[7,8.5],[20,22]],ideas:[['Meditation',15],['Quiet reading time',30],['Quiet cup of tea',20],['Screen-free hour',60],['Massage',60],['Take a bath',45],['Gentle stretching',20],['Breathing exercises',10],['Walk without phone',30],['Listen to calm music',20],['Skincare routine',20],['Early night',60],['Gratitude journaling',15],['Sit in the sun',20]]},
+  chores:{c:'#616161',g:'8',n:'Errands & chores',i:'🛒',k:/\b(shop\w*|grocer\w*|clean\w*|laundry|errands?|bank|pharmacy|repair|meal prep|compra\w*|limpi\w*|colada|recados?|banco|farmacia|reparar)\b/i,w:[[10,12],[17,19]],ideas:[['Grocery run',45],['Meal prep',90],['Tidy up',30],['Laundry',40],['Pay bills',20],['Declutter a drawer',30],['Water the plants',15],['Clean the kitchen',40],['Change the bedsheets',20],['Organize the closet',60],['Take out the recycling',15],['Fix something at home',45],['Plan the week’s meals',30],['Return a package',30]]}
 };
 const catOf=e=>Object.keys(CATS).find(k=>CATS[k].k.test(e.title+' '+e.loc));
 var ideasFlow=false,ideasCat=null,sugAdded=null;
