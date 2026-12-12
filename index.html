@@ -1622,23 +1622,40 @@ function chatSend(t){
 let voiceOn=store.get('voice')!=='0';
 const hasTTS='speechSynthesis' in window;
 function voiceBtn(){const b=$('#voice');b.hidden=!hasTTS;b.textContent=tr(voiceOn?'🔊 Voice on':'🔇 Voice off');b.setAttribute('aria-pressed',voiceOn)}
-function stopVoice(){if(hasTTS)speechSynthesis.cancel()}
+function stopVoice(){if(hasTTS){clearTimeout(speakT);speechSynthesis.cancel()}}
+let speakT=0,ttsReady=false,silentA=null;
+/* iPhone: speech must be unlocked by a real tap (touchend/click), must play as "playback" audio so the silent switch doesn't mute it, and needs a short pause after cancel(). */
+function unlockVoice(){
+  if(!hasTTS||ttsReady)return;ttsReady=true;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{silentA=new Audio('data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');silentA.setAttribute('playsinline','');silentA.volume=.01;const p=silentA.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+}
 function speak(t){
   if(!voiceOn||!hasTTS)return;
-  stopVoice();
   const clean=String(t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu,'').replace(/\s*\|\s*/g,', ').replace(/\s+/g,' ').trim();
   if(!clean)return;
   const w=clean.toLowerCase(),score=re=>(w.match(re)||[]).length;
   const es=score(/[¿¡ñáéíóú]|\b(el|la|los|las|que|hoy|tienes|tu|hola|buenos|buenas|con|para|una|hay)\b/g),en=score(/\b(the|you|your|today|hello|hi|have|with|and|is|are|this|week)\b/g);
-  const u=new SpeechSynthesisUtterance(clean);u.lang=es>en?'es-ES':'en-US';u.rate=1;
-  const v=speechSynthesis.getVoices().find(x=>x.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase())||speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(u.lang.slice(0,2)));
-  if(v)u.voice=v;
-  speechSynthesis.speak(u);
+  const lang=es>en?'es-ES':'en-US';
+  clearTimeout(speakT);
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  speechSynthesis.cancel();
+  speakT=setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(clean);u.lang=lang;u.rate=1;u.volume=1;
+    const vs=speechSynthesis.getVoices();
+    const v=vs.find(x=>x.lang.replace('_','-').toLowerCase()===lang.toLowerCase())||vs.find(x=>x.lang.toLowerCase().startsWith(lang.slice(0,2)));
+    if(v)u.voice=v;
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  },150);
 }
-$('#voice').onclick=()=>{voiceOn=!voiceOn;store.set('voice',voiceOn?'1':'0');voiceBtn();if(!voiceOn)stopVoice()};
+$('#voice').onclick=()=>{voiceOn=!voiceOn;store.set('voice',voiceOn?'1':'0');voiceBtn();unlockVoice();if(!voiceOn)stopVoice();else speak(LANG==='es'?'Voz activada':'Voice on')};
 voiceBtn();
-// Browsers only allow speech after a tap or click, so the first tap on the page unlocks it.
-addEventListener('pointerdown',()=>{if(hasTTS)speechSynthesis.speak(new SpeechSynthesisUtterance(''))},{once:true});
+// Browsers only allow speech after a tap. iPhone Safari counts touchend/click (not pointerdown), so unlock on those.
+['touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlockVoice,{passive:true}));
+if(hasTTS)speechSynthesis.onvoiceschanged=()=>{};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&hasTTS)speechSynthesis.resume()});
 addEventListener('pagehide',stopVoice);
 
 $('#chatform').onsubmit=e=>{e.preventDefault();const i=$('#chatin'),t=i.value;i.value='';chatSend(t)};
