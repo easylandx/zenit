@@ -60,7 +60,7 @@ body{height:auto;min-height:100dvh}main{flex:none;height:max(500px,72dvh)}
 h1{color:#8b3ffc}button.on,#connect,#yearbtn{background:linear-gradient(100deg,#8b3ffc,#e8357a);color:#fff;border:0}
 #hero{position:relative;flex:none;height:110px;border-radius:18px;overflow:hidden;background:linear-gradient(100deg,#7b5cff,#ff6f91,#ffb347)}
 #hero.night{background:linear-gradient(100deg,#171449,#4b2a86)}#hero svg{width:100%;height:100%}
-#hello{position:absolute;left:22px;top:16px;color:#fff;font-size:22px;text-shadow:0 1px 6px #0008}
+#hrow{position:absolute;left:22px;top:12px;display:flex;align-items:center;gap:6px}#hrow .hb{margin-left:0}#hello{color:#fff;font-size:22px;text-shadow:0 1px 6px #0008}
 #stats{border:0;padding:0;gap:10px}#stats span{flex:1;min-width:190px;padding:10px 16px;border-radius:14px;background:#ffe27a;color:#3b2d00}
 #stats span:nth-child(2){background:#9ff0d6}#stats span:nth-child(3){background:#ffc2da}#stats b{color:inherit}
 section{--a:#e8357a;background:color-mix(in srgb,var(--a) 9%,var(--card));border-top:6px solid var(--a)}
@@ -204,7 +204,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 <circle id="orb" cx="650" cy="40" r="24" fill="#ffd23f"/>
 <path d="M0 75Q150 25 330 75T800 60V100H0Z" fill="#34c3a6"/><path d="M0 92Q220 55 430 88T800 82V100H0Z" fill="#168f86"/>
 <g fill="#ff5d8f"><circle cx="480" cy="72" r="7"/><circle cx="520" cy="82" r="5"/><circle cx="740" cy="68" r="8"/></g>
-<path d="M480 79v16M520 87v9M740 76v18" stroke="#0d5c57" stroke-width="2"/></svg><strong id="hello"></strong><div id="next"></div></div>
+<path d="M480 79v16M520 87v9M740 76v18" stroke="#0d5c57" stroke-width="2"/></svg><div id="hrow"><strong id="hello"></strong><span class="hb"><button type="button" data-hb="ideas" title="Get event ideas for the categories your week is missing" aria-label="Get event ideas for the categories your week is missing">✨</button><button type="button" data-hb="add" title="Add an event to your calendar. Zenit asks for permission the first time" aria-label="Add an event to your calendar. Zenit asks for permission the first time">+</button></span></div><div id="next"></div></div>
 <div class="row" id="pills"></div>
 <div class="row"><input id="kw" title="Type a word to highlight matching events and dim the rest" placeholder="Highlight a keyword" aria-label="Highlight a keyword"><span class="row" id="words"></span></div>
 <div id="msg" role="status"></div>
