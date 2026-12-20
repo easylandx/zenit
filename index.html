@@ -204,6 +204,15 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
 #planacts{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px}#planok{flex:1 1 100%;font-size:17px;padding:13px 18px;background:#2f9e6f;color:#fff;border:0;font-weight:700}#planok:hover{background:#25805a}
 #plandlg .sgc .x{background:transparent;color:var(--mute);border:0;padding:4px 9px}#plandlg .sgc .x:hover{color:#c62828;background:transparent;filter:none}
 #sugsmart{background:#ffd23f;color:#3b2d00;border:0;font-weight:700}#sugsmart:hover{background:#ffc400}
+/* Plan preferences + Start Day */
+#planprefs{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}#planprefs summary{cursor:pointer;font-weight:600}#planprefs label{margin-top:10px}
+#planprefs .row{margin-top:6px;flex-wrap:wrap}#pcPrio button{border:1.5px solid var(--cc);background:color-mix(in srgb,var(--cc) 12%,var(--card));color:var(--ink);font-size:13px;padding:4px 11px}#pcPrio button.on{background:var(--cc);color:#fff}
+#daybtn{background:#ffb703;color:#3b2500;border:0;font-weight:700}#daybtn:hover{background:#f5a300}
+#daydlg{width:min(520px,100%)}#daydlg h2{color:#b8860b;font-size:24px;margin-bottom:2px}#daydlg h3{display:block;margin:16px 0 6px;font-size:14px;color:var(--ink)}
+#dayev{display:grid;gap:6px}#dayev div{display:flex;gap:10px;padding:7px 12px;border-radius:12px;background:color-mix(in srgb,var(--mute) 10%,var(--card))}#dayev time{min-width:64px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+#dayplan{display:grid;gap:8px}#dayplan .x,#plandlg .x{background:transparent;color:var(--mute);border:0;padding:4px 9px}
+#dayacts{margin-top:16px}#dayok{flex:1 1 100%;font-size:17px;padding:13px 18px;background:#2f9e6f;color:#fff;border:0;font-weight:700}#dayok:hover{background:#25805a}
+#daydone:empty{display:none}#daydone{margin:14px 0;font-weight:700}
 /* Zenit Pro */
 #gopro{background:linear-gradient(100deg,#f6c84c,#ee7c8f);color:#3a2410;border:0;font-weight:700}#gopro.on{background:#e8f7ee;color:#1d6b3c;border:1px solid #1d6b3c}
 body.free #toqbtn::after,body.free #jpbtn::after,body.free #chath .pro::after{content:"PRO";margin-left:6px;padding:1px 6px;border-radius:99px;background:#fbbc04;color:#3b2d00;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -243,6 +252,7 @@ window.ZOAUTH={code:q.get('code'),error:q.get('error'),state:q.get('state')};
  <button id="refresh" title="Reload your latest events from Google Calendar">Refresh</button><button id="pocket" title="Use every feature without Google. Everything is saved in this browser">Pocket Mode</button><button id="iobtn" title="Export or import your events as .ics or .json files">Export / Import</button>
  <button id="theme" title="Switch between light and dark mode">Dark</button><button id="freebtn" title="Find free gaps in the next 7 days and share them">Free time</button><button id="install" title="Add Zenit to your home screen like a real app">Install</button><button id="yearbtn" title="See all 12 months at once, colored by calendar">Year view</button><button id="gear" title="Settings: Google Client ID and saved data">Settings</button>
  <button id="askbtn" title="Ask for early access with your Google email">Request access</button>
+ <button id="daybtn" title="Your day at a glance with a suggested plan you can approve in one tap">☀️ Start Day</button>
  <button id="autobtn" title="Let Zenit plan your free gaps. You approve it in one tap">✨ Auto-Plan</button>
  <button id="sugbtn" title="Get event ideas for the categories your week is missing">✨ Ideas</button>
  <button id="bulkbtn" title="Select several events and delete them at once">🗑 Bulk delete</button>
@@ -253,7 +263,7 @@ window.ZOAUTH={code:q.get('code'),error:q.get('error'),state:q.get('state')};
 <div id="chat" role="region" aria-label="Chat with Zenit">
  <div id="chath"><span class="pro">✨ Zenit</span><small>your calendar assistant</small><button id="voice" type="button" title="Turn Zenit's spoken replies on or off" aria-pressed="true">🔊 Voice on</button><button id="pollen" type="button"></button></div>
  <div id="chatlog" aria-live="polite"></div>
- <div id="chatchips"><button type="button" title="Ask Zenit about today" data-ask="What do I have today?">Today</button><button type="button" title="Ask Zenit about your week" data-ask="What does my week look like?">This week</button><button type="button" title="Ask Zenit about this month" data-ask="What is coming up this month?">This month</button><button type="button" title="Ask Zenit for a year overview" data-ask="Give me an overview of my year.">This year</button><button type="button" title="Ask Zenit when you are free" data-ask="When am I free this week?">Free time</button></div>
+ <div id="chatchips"><button type="button" title="Ask Zenit about today" data-ask="What do I have today?">Today</button><button type="button" title="Ask Zenit about your week" data-ask="What does my week look like?">This week</button><button type="button" title="Ask Zenit about this month" data-ask="What is coming up this month?">This month</button><button type="button" title="Ask Zenit for a year overview" data-ask="Give me an overview of my year.">This year</button><button type="button" title="Ask Zenit when you are free" data-ask="When am I free this week?">Free time</button><button type="button" title="Zenit proposes a plan for today that you approve in one tap" data-ask="Plan my day">Plan my day</button></div>
  <form id="chatform"><input id="chatin" title="Type a question about your calendar and press Enter" maxlength="300" autocomplete="off" placeholder="Ask Zenit, or type “lunch with Ana tomorrow 2pm”" aria-label="Message Zenit"><button id="chatsend" title="Send your message to Zenit">Send</button></form>
 </div>
 <div id="hero"><svg viewBox="0 0 800 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -308,6 +318,7 @@ Android or desktop Chrome: open the browser menu, then choose “Install app” 
   <li><b>Add event</b>: create an event in your real Google Calendar (or in Pocket Mode, saved just in this browser). Type a sentence like “Lunch with Ana Tuesday 2pm”. In the chat just write “dentist Friday 5pm” (the word “add” is optional, and Spanish works too: “comida mañana a las 14:30”) and Zenit creates it right away, no form. Undo removes what you just added.</li>
   <li><b>Today / Tomorrow / This Week / This Month</b>: four live columns with a “Now” line, countdown to your next event and one-tap video-call join.</li>
   <li><b>✨ Auto-Plan</b>: tap it and Zenit proposes a plan for today, tomorrow or the next 7 days, fitted into your free gaps. Tap <b>Approve all</b> to create it, remove what you do not like, or choose <b>Review &amp; tweak</b>. Undo all takes it back. It learns which categories you accept.</li>
+  <li><b>☀️ Start Day</b>: a calm card with your day and 2 to 4 suggestions. <b>Approve plan</b>, <b>Change 1–2 things</b> or <b>Skip</b>. It opens by itself once each morning (you can turn that off). Set your focus hours, max ideas per day and favorite categories under <b>Your preferences</b> in Auto-Plan. In the chat, try “Plan my day” or “Decide for me this week”.</li>
   <li><b>Calendar pills</b>: tap a colored pill to hide or show a whole calendar.</li>
   <li><b>Search and keyword highlight</b>: filter events, or highlight a word and dim the rest.</li>
   <li><b>Year view</b>: all 12 months with colored days. Tap a day to see its events.</li>
@@ -339,6 +350,7 @@ Android or desktop Chrome: open the browser menu, then choose “Install app” 
   <li><b>Añadir evento</b>: crea un evento en tu Google Calendar real (o, en modo bolsillo, solo en este navegador). Escribe una frase como “Comida con Ana el martes a las 14:00”. En el chat escribe “dentista viernes 17:00” (la palabra “añade” es opcional, también funciona en inglés) y Zenit lo crea al instante, sin formulario. Deshacer elimina lo que acabas de añadir.</li>
   <li><b>Hoy / Mañana / Esta semana / Este mes</b>: cuatro columnas en vivo con una línea de “Ahora”, cuenta atrás hasta tu próximo evento y acceso con un toque a la videollamada.</li>
   <li><b>✨ Plan automático</b>: púlsalo y Zenit propone un plan para hoy, mañana o los próximos 7 días, encajado en tus huecos libres. Pulsa <b>Aprobar todo</b> para crearlo, quita lo que no te guste o elige <b>Revisar y ajustar</b>. Deshacer todo lo revierte. Aprende qué categorías aceptas.</li>
+  <li><b>☀️ Empezar el día</b>: una tarjeta tranquila con tu día y de 2 a 4 sugerencias. <b>Aprobar plan</b>, <b>Cambiar 1–2 cosas</b> u <b>Omitir</b>. Se abre sola una vez cada mañana (puedes desactivarlo). Ajusta tus horas de concentración, el máximo de ideas por día y tus categorías favoritas en <b>Tus preferencias</b> dentro del Plan automático. En el chat prueba “Planifica mi día” o “Decide por mí esta semana”.</li>
   <li><b>Etiquetas de calendario</b>: pulsa una etiqueta de color para ocultar o mostrar un calendario entero.</li>
   <li><b>Búsqueda y resaltado de palabras</b>: filtra eventos, o resalta una palabra y atenúa el resto.</li>
   <li><b>Vista anual</b>: los 12 meses con los días coloreados. Pulsa un día para ver sus eventos.</li>
@@ -449,10 +461,28 @@ Android or desktop Chrome: open the browser menu, then choose “Install app” 
  <div class="row" style="margin-top:14px"><button id="shshare" type="button" title="Share today's plan on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25d366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span>WhatsApp</span></button></div>
  <p id="shmsg" role="status" style="margin-top:10px;color:var(--mute);font-size:13px"></p>
 </dialog>
+<dialog id="daydlg" aria-label="Start Day">
+ <div class="row"><h2 id="dayhi" style="margin-right:auto"></h2><button type="button" id="dayclose" title="Close this window">Close</button></div>
+ <small id="daydate"></small>
+ <h3>Your day</h3><div id="dayev"></div>
+ <h3>Suggested for you</h3><div id="dayplan"></div>
+ <div id="daydone" role="status"></div>
+ <div class="row" id="dayacts"><button type="button" id="dayok" class="on"></button><button type="button" id="daychange" title="Open Auto-Plan with this plan to change it">Change 1–2 things</button><button type="button" id="dayskip" title="Keep your calendar as it is">Skip</button></div>
+ <label class="chk" style="margin-top:12px"><input id="daymorning" type="checkbox"><span>Show this each morning</span></label>
+</dialog>
 <dialog id="plandlg" aria-label="Auto-Plan">
  <div class="row"><h2 style="margin-right:auto">✨ Auto-Plan</h2><button type="button" id="planclose" title="Close this window">Close</button></div>
  <small>Zenit proposes ideas for your free gaps, balanced with what your week is missing and what you usually accept. Approve it in one tap.</small>
  <div class="row" id="planrange" style="margin-top:10px"><button type="button" data-r="0">Today</button><button type="button" data-r="1">Tomorrow</button><button type="button" data-r="7">Next 7 days</button></div>
+ <details id="planprefs"><summary>Your preferences</summary>
+  <label class="chk"><input id="pcFocus" type="checkbox"><span>Protect focus hours (nothing else is planned there)</span></label>
+  <div class="row"><input id="pcFrom" type="time" aria-label="From"><input id="pcTo" type="time" aria-label="To"></div>
+  <label>Max new ideas per day<select id="pcMax"><option value="0">Automatic</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+  <label>Health activities<select id="pcHealth"><option value="any">Any time</option><option value="morning">Morning</option><option value="evening">Evening</option></select></label>
+  <label>Categories that matter most (none selected: Zenit decides)</label><div class="row" id="pcPrio"></div>
+  <label class="chk"><input id="pcDay" type="checkbox"><span>Show Start Day each morning</span></label>
+  <small>Saved only in this browser.</small>
+ </details>
  <div id="plandone" role="status"></div>
  <div id="planout"></div>
  <div class="row" id="planacts"><button type="button" id="planok" class="on"></button><button type="button" id="plantweak" title="Open the Ideas panel with these categories selected">Review & tweak</button><button type="button" id="planshuf" title="Show a different plan">Different ideas</button></div>
@@ -1569,18 +1599,27 @@ function catScores(){
   return Object.keys(CATS).map((k,i)=>[k,Math.max(0,3-(count[k]||0))+3*(p[k]||0)/tot-i/100]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 }
 let planRange=0,planSeed=0,plan=[],planBatch=[],planBusy=false;
-function buildPlan(range,seed){
-  const now=new Date,order=catScores().slice(0,5),all=catScores(),picks=[],taken=[],used=new Set,
-    from=range===1?day(now,1):day(now),len=range===7?7:1,per=range===7?2:3;
+const CFG_KEY='plan-cfg';
+const planCfg=()=>{let c={};try{c=JSON.parse(store.get(CFG_KEY)||'{}')||{}}catch{}return{focus:!!c.focus,from:c.from||'09:00',to:c.to||'11:00',max:+c.max||0,health:c.health||'any',prio:Array.isArray(c.prio)?c.prio.filter(k=>CATS[k]):[]}};
+const cfgSave=c=>store.set(CFG_KEY,JSON.stringify(c));
+const hhmm=t=>{const [h,m]=String(t).split(':');return(+h||0)+(+m||0)/60};
+let planOnly=null;
+function buildPlan(range,seed,only){
+  const cfg=planCfg(),now=new Date,all0=catScores(),pr=cfg.prio,all=only&&only.length?all0.filter(k=>only.includes(k)):pr.filter(k=>all0.includes(k)).concat(all0.filter(k=>!pr.includes(k))),order=all.slice(0,5),picks=[],taken=[],used=new Set,
+    from=range===1?day(now,1):day(now),len=range===7?7:1,per=cfg.max||(range===7?2:3),fw=cfg.focus&&hhmm(cfg.to)>hhmm(cfg.from)?[hhmm(cfg.from),hhmm(cfg.to)]:null;
   for(let i=0;i<len;i++){
     const d=day(from,i),r=(i+seed)%order.length,list=order.slice(r).concat(order.slice(0,r)).concat(all.slice(5));let n=0;
-    const base=data.events.filter(e=>!e.allDay&&!e.free&&!hidden.has(e.cal.id)&&on(e,d,day(d,1)));
+    const base=data.events.filter(e=>!e.allDay&&!e.free&&!hidden.has(e.cal.id)&&on(e,d,day(d,1))),
+      blk=fw?[{s:new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(fw[0]),Math.round(fw[0]%1*60)),e:new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(fw[1]),Math.round(fw[1]%1*60))}]:[];
     for(const k of list){
       if(n>=per)break;
-      const c=CATS[k];
+      const c=CATS[k];let ws=c.w;
+      if(k==='focus'&&fw)ws=[fw].concat(c.w); // focus ideas go first into the protected hours
+      else if(k==='health'&&cfg.health==='morning')ws=[[7,9],[17.5,20]];
+      else if(k==='health'&&cfg.health==='evening')ws=[[17.5,20],[7,9]];
       for(let t=0;t<c.ideas.length&&n<per;t++){
         const [title0,mins]=c.ideas[(seed*3+i+t)%c.ideas.length];if(used.has(title0))continue;
-        let s=null;for(const w of c.w){s=findSlot(d,w,mins,base.concat(taken));if(s)break}
+        let s=null;for(const w of ws){s=findSlot(d,w,mins,base.concat(taken,k==='focus'?[]:blk));if(s)break}
         if(s){const g={k,title:tr(title0),s,e:new Date(+s+mins*6e4)};picks.push(g);taken.push(g);used.add(title0);n++;break}
       }
     }
@@ -1601,10 +1640,20 @@ function drawPlan(){
   $('#planok').textContent=tr('Approve all ({0})',plan.length);$('#planok').disabled=planBusy||!plan.length;
   $('#planshuf').disabled=planBusy;$('#plantweak').disabled=planBusy;
 }
-function openPlan(r=0){
-  if(!pocket&&!token&&!data.cals.length)return needConnect();
-  planRange=r;planSeed=0;planBatch=[];plan=buildPlan(r,0);drawPlan();if(!$('#plandlg').open)$('#plandlg').showModal();
+function fillPrefs(){
+  const c=planCfg();$('#pcFocus').checked=c.focus;$('#pcFrom').value=c.from;$('#pcTo').value=c.to;$('#pcMax').value=String(c.max);$('#pcHealth').value=c.health;$('#pcDay').checked=store.get('startday')!=='0';
+  $('#pcPrio').innerHTML=Object.entries(CATS).map(([k,v])=>`<button type="button" data-pc="${k}" class="${c.prio.includes(k)?'on':''}" style="--cc:${v.c}" aria-pressed="${c.prio.includes(k)}">${v.i} ${esc(tr(v.n))}</button>`).join('');
 }
+function openPlan(r=0,preset,only){
+  if(!pocket&&!token&&!data.cals.length)return needConnect();
+  planRange=r;planSeed=0;planBatch=[];planOnly=only&&only.length?only:null;plan=preset||buildPlan(r,0,planOnly);fillPrefs();drawPlan();if(!$('#plandlg').open)$('#plandlg').showModal();
+}
+function prefsChanged(){
+  const c=planCfg();c.focus=$('#pcFocus').checked;c.from=$('#pcFrom').value||'09:00';c.to=$('#pcTo').value||'11:00';c.max=+$('#pcMax').value||0;c.health=$('#pcHealth').value;
+  cfgSave(c);store.set('startday',$('#pcDay').checked?'1':'0');if(!planBatch.length&&!planBusy){plan=buildPlan(planRange,planSeed,planOnly);drawPlan()}
+}
+$('#planprefs').addEventListener('change',prefsChanged);
+$('#pcPrio').onclick=e=>{const b=e.target.closest('[data-pc]');if(!b)return;const c=planCfg(),k=b.dataset.pc;c.prio=c.prio.includes(k)?c.prio.filter(x=>x!==k):c.prio.concat(k);cfgSave(c);fillPrefs();if(!planBatch.length&&!planBusy){plan=buildPlan(planRange,planSeed,planOnly);drawPlan()}};
 async function createPicks(picks){
   if(!pocket&&!token){needConnect();return[]}
   const cal=addCals().find(c=>c.primary)||addCals()[0];
@@ -1632,16 +1681,48 @@ async function planApprove(){
 async function planUndo(){
   const b=$('#planundo');if(b)b.disabled=true;let n=0;
   for(const x of planBatch){if(await undoAdd(x.m))n++}
-  planBatch=[];say(tr('Removed {0} ideas.',n));plan=buildPlan(planRange,planSeed);drawPlan();
+  planBatch=[];say(tr('Removed {0} ideas.',n));plan=buildPlan(planRange,planSeed,planOnly);drawPlan();
 }
 $('#autobtn').onclick=()=>openPlan(0);
 $('#planclose').onclick=()=>$('#plandlg').close();
 $('#planrange').onclick=e=>{const b=e.target.closest('button');if(b&&!planBusy)openPlan(+b.dataset.r)};
-$('#planshuf').onclick=()=>{planSeed++;plan=buildPlan(planRange,planSeed);drawPlan()};
+$('#planshuf').onclick=()=>{planSeed++;plan=buildPlan(planRange,planSeed,planOnly);drawPlan()};
 $('#planok').onclick=planApprove;
 $('#plantweak').onclick=()=>{const ks=[...new Set(plan.map(g=>g.k))];if(ks.length)sugSel=new Set(ks);$('#plandlg').close();sugAdded=null;drawSug();$('#sug').showModal()};
 $('#planout').onclick=e=>{const b=e.target.closest('[data-x]');if(b){plan.splice(+b.dataset.x,1);drawPlan()}};
 $('#plandone').onclick=e=>{if(e.target.id==='planundo')planUndo()};
+/* START DAY: a calm card with your day and a suggested plan. It opens by itself once each morning (you can turn that off). */
+let dayPlan=[],dayBatch=[],dayBusy=false;
+function drawDay(){
+  const now=new Date,h=now.getHours(),t0=day(now),evs=data.events.filter(e=>!hidden.has(e.cal.id)&&on(e,t0,day(t0,1))).sort((a,b)=>(b.allDay?1:0)-(a.allDay?1:0)||a.s-b.s);
+  $('#dayhi').textContent=tr(h>=22||h<5?'Good night 🌌':h<12?'Good morning ☀️':h<20?'Good afternoon 🌼':'Good evening 🌙');
+  $('#daydate').textContent=fmt(now,{weekday:'long',month:'long',day:'numeric'});
+  $('#dayev').innerHTML=evs.length?evs.slice(0,8).map(e=>`<div><time>${e.allDay?esc(tr('all day')):time(e.s)}</time><span>${esc(e.title)}</span></div>`).join('')+(evs.length>8?`<small>+${evs.length-8}</small>`:''):'<small>'+tr('Nothing scheduled yet today.')+'</small>';
+  const done=!!dayBatch.length;
+  $('#dayplan').innerHTML=done?'':(dayPlan.length?dayPlan.map((g,i)=>`<div class="sgc" style="--cc:${CATS[g.k].c}"><span><b>${CATS[g.k].i} ${esc(g.title)}</b><small>${time(g.s)} ${tr('to')} ${time(g.e)}</small></span><button type="button" class="x" data-x="${i}" title="${esc(tr('Remove this idea'))}" aria-label="${esc(tr('Remove this idea'))}">✕</button></div>`).join(''):'<small>'+tr('Nothing fits in your free gaps for this range. Try another day.')+'</small>');
+  $('#daydone').innerHTML=done?`<span>✓ ${esc(tr('Added {0} ideas ✓',dayBatch.length))}</span><div class="row" style="margin-top:8px"><button id="dayundo" type="button" class="on">${tr('Undo all')}</button></div>`:'';
+  $('#dayacts').hidden=done;$('#dayok').hidden=!dayPlan.length;$('#daychange').hidden=!dayPlan.length;$('#dayok').textContent=tr('Approve plan ({0})',dayPlan.length);$('#dayok').disabled=dayBusy;
+  $('#dayskip').textContent=tr(dayPlan.length?'Skip':'Close');$('#daymorning').checked=store.get('startday')!=='0';
+}
+function openDay(){
+  if(!pocket&&!token&&!data.cals.length)return needConnect();
+  dayBatch=[];dayPlan=buildPlan(0,0).slice(0,4);store.set('startday-seen',dkey(new Date));drawDay();if(!$('#daydlg').open)$('#daydlg').showModal();
+}
+function maybeStartDay(){
+  try{if(store.get('startday')==='0'||store.get('startday-seen')===dkey(new Date)||new Date().getHours()>=12||document.querySelector('dialog[open]')||(typeof pSilent!=='undefined'&&pSilent))return;
+    if(pocket||data.cals.length)openDay()}catch{}
+}
+$('#daybtn').onclick=openDay;$('#dayclose').onclick=$('#dayskip').onclick=()=>$('#daydlg').close();
+$('#daymorning').onchange=e=>store.set('startday',e.target.checked?'1':'0');
+$('#dayplan').onclick=e=>{const b=e.target.closest('[data-x]');if(b){dayPlan.splice(+b.dataset.x,1);drawDay()}};
+$('#dayok').onclick=async()=>{
+  if(dayBusy||!dayPlan.length)return;dayBusy=true;drawDay();
+  const made=await createPicks(dayPlan);dayBusy=false;
+  if(made.length){made.forEach(x=>learn(x.g.k));dayBatch=made;dayPlan=[];render()}
+  drawDay();
+};
+$('#daychange').onclick=()=>{const pre=dayPlan.slice();$('#daydlg').close();openPlan(0,pre)};
+$('#daydone').onclick=async e=>{if(e.target.id!=='dayundo')return;e.target.disabled=true;let n=0;for(const x of dayBatch){if(await undoAdd(x.m))n++}dayBatch=[];say(tr('Removed {0} ideas.',n));dayPlan=buildPlan(0,0).slice(0,4);drawDay()};
 $('#sugtop3').addEventListener('change',e=>{store.set('ideas-top3',e.target.checked?'1':'0');drawSug()});
 $('#sugbtn').onclick=()=>{if(!pocket&&!token&&!data.cals.length)return needConnect();sugAdded=null;$('#sugtop3').checked=store.get('ideas-top3')==='1';drawSug();$('#sug').showModal()};
 $('#sug').addEventListener('click',e=>{
@@ -2061,10 +2142,16 @@ async function chatAdd(raw){
   }catch(e){bub.textContent=e.message}
   finally{chatBusy=false;clog.scrollTop=clog.scrollHeight}
 }
+const PLANRE=/^\s*(?:please\s+|por favor\s+)?(?:plan (?:my |the )?(?:day|week|today|tomorrow)|plan my (?:free )?time|decide for me|fill my free time|auto-?plan|start (?:my )?day|make (?:me )?a plan|planifica(?:r)?(?: mi)?(?: d[ií]a| semana| hoy| ma[nñ]ana)|planea(?:r)?(?: mi)?(?: d[ií]a| semana)|decide por m[ií]|llena mi tiempo libre|rellena mi tiempo libre|empieza el d[ií]a)/i;
+const PLANCAT={focus:/\b(focus|deep work|concentra\w*|trabajo)\b/,health:/\b(health|fitness|exercise|salud|deporte|ejercicio)\b/,social:/\b(friends?|social|amig\w*)\b/,learn:/\b(learn\w*|study|reading|aprend\w*|estudi\w*|lectura)\b/,family:/\b(family|famil\w*)\b/,fun:/\b(fun|hobb\w*|divers\w*|aficion\w*)\b/,care:/\b(self-?care|relax\w*|autocuidado|relaj\w*)\b/,chores:/\b(chores?|errands?|recados|tareas)\b/};
 function chatSend(t){
   t=t.trim();if(!t||chatBusy)return;
   if(chatKey.startsWith('none')){cadd('user',t);return void cadd('bot',tr('Connect Google Calendar or turn on Pocket Mode first, then ask me anything about your events.'))}
   if(/^(suggest|ideas?|inspire me|surprise me|sugerencias?|sugi[eé]reme|ins?p[ií]rame|sorpr[eé]ndeme)\b/i.test(t)){cadd('user',t);cadd('bot',tr('Here are ideas that fit your free gaps this week.'));return void $('#sugbtn').click()}
+  if(PLANRE.test(t)){ // planning commands run locally (no AI needed)
+    const w=t.toLowerCase(),range=/week|semana/.test(w)?7:/tomorrow|ma[nñ]ana/.test(w)?1:0,only=Object.entries(PLANCAT).filter(([,re])=>re.test(w)).map(([k])=>k);
+    cadd('user',t);cadd('bot',tr('Here is a plan for you. Approve it in one tap.'));return void openPlan(range,null,only);
+  }
   if(ADDRE_RAW.test(t)){chatPend='';return void chatAdd(t)}
   if(chatPend)return void chatAdd(t);
   if(implicitEvent(t))return void chatAdd(t);
@@ -2822,6 +2909,11 @@ Object.assign(ES,{"Auto-Plan":"Plan automático","✨ Auto-Plan":"✨ Plan autom
 "Next 7 days":"Próximos 7 días","Approve all ({0})":"Aprobar todo ({0})","Review & tweak":"Revisar y ajustar","Open the Ideas panel with these categories selected":"Abre el panel de Ideas con estas categorías seleccionadas","Different ideas":"Otras ideas","Show a different plan":"Muestra otro plan",
 "Added {0} ideas ✓":"Añadidas {0} ideas ✓","Nothing fits in your free gaps for this range. Try another day.":"No cabe nada en tus huecos libres para este periodo. Prueba con otro día.","Remove this idea":"Quitar esta idea",
 "Only show the 3 best ideas":"Mostrar solo las 3 mejores ideas","🧠 Fill my week smartly":"🧠 Llenar mi semana con inteligencia","Zenit picks the best ideas for your week and shows them for approval":"Zenit elige las mejores ideas para tu semana y te las muestra para aprobarlas"});
+Object.assign(ES,{"☀️ Start Day":"☀️ Empezar el día","Your day at a glance with a suggested plan you can approve in one tap":"Tu día de un vistazo con un plan sugerido que apruebas con un toque","Start Day":"Empezar el día",
+"Your day":"Tu día","Suggested for you":"Sugerido para ti","Change 1–2 things":"Cambiar 1–2 cosas","Open Auto-Plan with this plan to change it":"Abre el Plan automático con este plan para cambiarlo","Skip":"Omitir","Keep your calendar as it is":"Deja tu calendario como está","Show this each morning":"Mostrar esto cada mañana",
+"Approve plan ({0})":"Aprobar plan ({0})","Nothing scheduled yet today.":"Todavía no hay nada programado hoy.","Your preferences":"Tus preferencias","Protect focus hours (nothing else is planned there)":"Proteger horas de concentración (ahí no se planifica nada más)","From":"Desde","To":"Hasta",
+"Max new ideas per day":"Máximo de ideas nuevas por día","Automatic":"Automático","Health activities":"Actividades de salud","Any time":"A cualquier hora","Morning":"Por la mañana","Evening":"Por la tarde-noche","Categories that matter most (none selected: Zenit decides)":"Categorías que más te importan (si no eliges ninguna, decide Zenit)",
+"Show Start Day each morning":"Mostrar Empezar el día cada mañana","Saved only in this browser.":"Se guarda solo en este navegador.","Plan my day":"Planifica mi día","Zenit proposes a plan for today that you approve in one tap":"Zenit propone un plan para hoy que apruebas con un toque","Here is a plan for you. Approve it in one tap.":"Aquí tienes un plan. Apruébalo con un toque."});
 collect();applyLang();
 $('#gopro').onclick=()=>openUpgrade();$('#upclose').onclick=()=>$('#updlg').close();$('#upgo').onclick=activatePro;
 $('#upcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();activatePro()}};
@@ -2834,6 +2926,7 @@ restoreCal();say(savedNote());render();
 if(store.get('mode')==='pocket')setPocket(true);
 if(window.ZOAUTH)pFinish(window.ZOAUTH);
 if(!pSilent)ckCheck();
+setTimeout(maybeStartDay,1500);
 </script>
 </body>
 </html>
